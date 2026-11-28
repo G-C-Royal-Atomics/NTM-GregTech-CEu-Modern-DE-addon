@@ -2,7 +2,13 @@ package com.gcroyalatomics.ntmgt.dev;
 
 import com.gcroyalatomics.ntmgt.NtmGt;
 import com.gcroyalatomics.ntmgt.compat.GtMolds;
+import com.gcroyalatomics.ntmgt.arc.ArcAlloyRecipe;
+import com.gcroyalatomics.ntmgt.arc.ArcAlloyRecipes;
+import com.gcroyalatomics.ntmgt.arc.ArcAlloys;
+import com.gcroyalatomics.ntmgt.arc.ArcFurnaceAccess;
 import com.hbm.blockentity.machine.BlockEntityCrucible;
+import com.hbm.blockentity.machine.BlockEntityMachineArcFurnace;
+import com.hbm.items.machine.ItemArcElectrode;
 import com.hbm.blockentity.machine.BlockEntityFoundryCastingBase;
 import com.hbm.blocks.multiblock.BlockMultiblockCore;
 import com.hbm.blockentity.machine.BlockEntityMachineStrandCaster;
@@ -60,6 +66,10 @@ public final class MoldStand {
     private static final BlockPos LARGE = ORIGIN.offset(5, 1, 3);
     private static final BlockPos CASTER_FLOOR = ORIGIN.offset(12, 0, 4);
     private static final BlockPos CRUCIBLE_FLOOR = ORIGIN.offset(4, 0, 12);
+    private static final BlockPos ARC_FLOOR = ORIGIN.offset(32, 0, 10); // own cleared ground, off the platform
+    /** tools/stand-datapack: copper 216 + tin 72 -> bronze 288 at 3000 K; tungsten + steel -> tungsten steel, no "heat". */
+    private static final String ARC_RECIPE = "ntmgt.stand.bronze";
+    private static BlockPos arcCore;
 
     private static final List<String> lines = new ArrayList<>();
     private static final Deque<Step> steps = new ArrayDeque<>();
@@ -177,6 +187,7 @@ public final class MoldStand {
         jei();
         formulas();
         fluids();
+        arcFurnace();
 
         step("caster: go", () -> goTo(CASTER_FLOOR.offset(0, 1, -4)), 5);
         step("caster: hold", () -> hold(new ItemStack(ModBlocks.MACHINE_STRAND_CASTER.get())), 5);
@@ -441,6 +452,221 @@ public final class MoldStand {
 
     /** JEI: NTM's casting page has the GT molds' casts, its crucible page the GT parts' melting; both shown. */
     private static final BlockPos FLUID_ROW = ORIGIN.offset(0, 1, 18);
+
+    // ---------------------------------------------------------------- arc furnace
+
+    /**
+     * The large arc furnace: the alloy template button and NTM's recipe selector (real clicks), then the liquid mode
+     * on the server: melting into a non-empty bath, a batch that does not fit waiting with a full bar, the template's
+     * heat, alloying, what is poured and the bath shares that limit the input.
+     */
+    private static void arcFurnace() {
+        step("arc: ground", () -> onServer(() -> {
+            ServerLevel level = server().overworld();
+            for (BlockPos p : BlockPos.betweenClosed(ARC_FLOOR.offset(-7, -1, -7), ARC_FLOOR.offset(7, 9, 7)))
+                level.setBlockAndUpdate(p, p.getY() <= ARC_FLOOR.getY() ? Blocks.STONE.defaultBlockState()
+                        : Blocks.AIR.defaultBlockState());
+            return null;
+        }), 5);
+        step("arc: go", () -> goTo(ARC_FLOOR.offset(0, 1, -4)), 5);
+        step("arc: hold", () -> hold(new ItemStack(ModBlocks.MACHINE_ARC_FURNACE.get())), 5);
+        step("arc: place", () -> clickFace(ARC_FLOOR, Direction.UP), 20);
+        step("arc: find", () -> {
+            arcCore = onServer(() -> {
+                ServerLevel level = server().overworld();
+                for (BlockPos p : BlockPos.betweenClosed(ARC_FLOOR.offset(-6, 0, -6), ARC_FLOOR.offset(6, 7, 6)))
+                    if (level.getBlockEntity(p) instanceof BlockEntityMachineArcFurnace) return p.immutable();
+                return null;
+            });
+            String diag = arcCore != null ? "" : onServer(() -> {
+                ServerLevel level = server().overworld();
+                var p = player();
+                StringBuilder b = new StringBuilder("; hand " + id(p.getMainHandItem()) + ", player " + p.blockPosition()
+                        + ", at floor+1 " + level.getBlockState(ARC_FLOOR.above()).getBlock());
+                for (BlockPos q : BlockPos.betweenClosed(ARC_FLOOR.offset(-6, 1, -6), ARC_FLOOR.offset(6, 7, 6)))
+                    if (!level.getBlockState(q).isAir()) b.append(", ").append(q.immutable()).append(" ").append(level.getBlockState(q).getBlock());
+                return b.length() > 600 ? b.substring(0, 600) : b.toString();
+            });
+            shot("arc-place");
+            check(arcCore != null, "arc furnace placed by the player (core " + arcCore + diag + ")");
+            if (arcCore == null) steps.removeIf(s -> s.name().startsWith("arc"));
+        }, 2);
+        step("arc: recipe", () -> check(onServer(() -> ArcAlloyRecipes.INSTANCE.getRecipe(ARC_RECIPE) != null),
+                "arc alloy recipe " + ARC_RECIPE + " loaded from the stand datapack"));
+        step("arc: GT heat", () -> {
+            int heat = onServer(() -> {
+                ArcAlloyRecipe r = ArcAlloyRecipes.INSTANCE.getRecipe("stand_tungsten_steel");
+                return r == null ? -1 : r.heat();
+            });
+            check(heat == 3000, "a template without \"heat\" needs the alloy's GT blast temperature (tungsten steel "
+                    + heat + " K, GT 3000 K)");
+        });
+
+        step("arc: empty hand", () -> hold(ItemStack.EMPTY), 5);
+        step("arc: open GUI", () -> { // the furnace part nearest the player: the core is out of reach inside it
+            BlockPos part = onServer(() -> {
+                ServerLevel level = server().overworld();
+                Vec3 eye = player().getEyePosition();
+                BlockPos best = arcCore;
+                for (BlockPos p : BlockPos.betweenClosed(ARC_FLOOR.offset(-6, 1, -6), ARC_FLOOR.offset(6, 7, 6)))
+                    if (!level.getBlockState(p).isAir()
+                            && Vec3.atCenterOf(p).distanceToSqr(eye) < Vec3.atCenterOf(best).distanceToSqr(eye))
+                        best = p.immutable();
+                return best;
+            });
+            clickFace(part, Direction.NORTH);
+        }, 15);
+        step("arc: GUI open", () -> {
+            Minecraft mc = Minecraft.getInstance();
+            check(mc.screen instanceof com.hbm.client.gui.ScreenMachineArcFurnace, "arc furnace GUI open (" + screen(mc) + ")");
+            shot("arc-gui");
+        }, 2);
+        step("arc: template button", () -> {
+            if (Minecraft.getInstance().screen instanceof net.minecraft.client.gui.screens.inventory.AbstractContainerScreen<?> s)
+                s.mouseClicked(s.getGuiLeft() + 7 + 9, s.getGuiTop() + 135 + 9, 0);
+        }, 10);
+        step("arc: selector", () -> {
+            Minecraft mc = Minecraft.getInstance();
+            check(mc.screen instanceof com.hbm.client.gui.GUIScreenRecipeSelector,
+                    "template button opens NTM's recipe selector (" + screen(mc) + ")");
+            shot("arc-selector");
+        }, 2);
+        step("arc: pick", () -> {
+            Minecraft mc = Minecraft.getInstance();
+            if (!(mc.screen instanceof com.hbm.client.gui.GUIScreenRecipeSelector sel)) return;
+            sel.mouseClicked((sel.width - 176) / 2 + 7 + 9, (sel.height - 132) / 2 + 17 + 9, 0);
+            sel.onClose();
+        }, 15);
+        step("arc: template chosen", () -> {
+            Minecraft mc = Minecraft.getInstance();
+            String server = onServer(() -> arcBe().map(be -> ((ArcFurnaceAccess) be).ntmgt$alloy()).orElse("?"));
+            String client = mc.level.getBlockEntity(arcCore) instanceof ArcFurnaceAccess a ? a.ntmgt$alloy() : "?";
+            check(server.equals(ARC_RECIPE) && client.equals(ARC_RECIPE),
+                    "recipe picked in the selector is the furnace's template (server " + server + ", client " + client + ")");
+            check(mc.screen instanceof com.hbm.client.gui.ScreenMachineArcFurnace, "selector returns to the furnace GUI ("
+                    + screen(mc) + ")");
+            shot("arc-gui-template");
+        }, 2);
+        step("arc: close GUI", () -> Minecraft.getInstance().player.closeContainer(), 5);
+
+        NTMMaterial copper = Mats.matByName.get("copper"), tin = Mats.matByName.get("tin"),
+                bronze = Mats.matByName.get("bronze");
+        int block = com.hbm.inventory.material.MaterialShapes.BLOCK.q(1), max = BlockEntityMachineArcFurnace.MAX_LIQUID;
+        step("arc: melt into a non-empty bath", () -> arc(be -> {
+            ((ArcFurnaceAccess) be).ntmgt$setAlloy("");
+            arcReset(be, ItemArcElectrode.EnumElectrodeType.GRAPHITE);
+            be.liquids.add(new Mats.MaterialStack(copper, 2 * block));
+            be.setItem(5, ingots("copper", 4));
+            be.progress = 0.99F;
+        }), 12);
+        step("arc: melted", () -> arcCheck(be -> bath(be, copper) == 2 * block + 4 * 72 && be.getItem(5).isEmpty(),
+                "4 copper ingots melt into a bath already holding 2 blocks of copper"));
+        step("arc: batch does not fit", () -> arc(be -> {
+            arcReset(be, ItemArcElectrode.EnumElectrodeType.GRAPHITE);
+            be.liquids.add(new Mats.MaterialStack(copper, max - 36));
+            be.setItem(5, ingots("copper", 1));
+            be.progress = 0.99F;
+        }), 12);
+        step("arc: waits", () -> arcCheck(be -> be.progress >= 1F && be.getItem(5).getCount() == 1
+                && bath(be, copper) == max - 36, "a batch that does not fit waits with a full bar"));
+        step("arc: room", () -> arc(be -> be.liquids.get(0).amount = max - 100), 5);
+        step("arc: waited batch melts", () -> arcCheck(be -> be.getItem(5).isEmpty() && bath(be, copper) == max - 28
+                && be.progress == 0, "once there is room the waiting batch melts"));
+
+        step("arc: template, cold electrodes", () -> arc(be -> {
+            arcReset(be, ItemArcElectrode.EnumElectrodeType.GRAPHITE);
+            ((ArcFurnaceAccess) be).ntmgt$setAlloy(ARC_RECIPE);
+            be.setItem(5, ingots("copper", 3));
+            be.setItem(6, ingots("tin", 1));
+            be.setItem(7, ingots("iron", 1));
+            be.progress = 0.99F;
+        }), 12);
+        step("arc: too cold", () -> arcCheck(be -> bath(be, copper) == 216 && bath(be, tin) == 72
+                        && bath(be, bronze) == 0 && be.getItem(7).getCount() == 1 && ArcAlloys.heat(be) == 2100,
+                "3 graphite electrodes (2100 K < 3000 K): copper and tin melt, no bronze; iron (not in the template) stays"));
+        step("arc: hot electrodes", () -> arc(be -> electrodes(be, ItemArcElectrode.EnumElectrodeType.SATURNITE)), 5);
+        step("arc: alloyed", () -> arcCheck(be -> bath(be, bronze) == 288 && bath(be, copper) == 0 && bath(be, tin) == 0
+                && ArcAlloys.heat(be) == 5400, "3 saturnite electrodes (5400 K): copper 216 + tin 72 become bronze 288"));
+        step("arc: pourable", () -> arcCheck(be -> {
+            be.addToStack(new Mats.MaterialStack(copper, 72));
+            ArcAlloyRecipe r = ArcAlloys.template(be);
+            var only = ArcAlloys.pourable(be.liquids, r);
+            return only.size() == 1 && only.get(0).material == bronze && ArcAlloys.pourable(be.liquids, null).size() == 2;
+        }, "under the template only the alloy is poured, without it everything"));
+        step("arc: shares", () -> arcCheck(be -> {
+            be.liquids.clear();
+            for (int i = 5; i <= 29; i++) be.setItem(i, ItemStack.EMPTY);
+            ArcAlloyRecipe r = ArcAlloys.template(be);
+            be.liquids.add(new Mats.MaterialStack(tin, ArcAlloys.share(r, tin)));
+            be.liquids.add(new Mats.MaterialStack(copper, ArcAlloys.share(r, copper) - 100));
+            boolean tinRefused = !be.canPlaceItemThroughFace(25, ingots("tin", 1), Direction.UP)
+                    && be.distributeInput(ingots("tin", 1), 5, false) == 0;
+            boolean ironRefused = !be.canPlaceItemThroughFace(25, ingots("iron", 1), Direction.UP);
+            long copperTaken = be.distributeInput(ingots("copper", 1), 10, false);
+            return tinRefused && ironRefused && copperTaken == 2 && ArcAlloys.share(r, copper) == max * 3 / 4;
+        }, "bath shares 3:1 by the recipe: full tin refused, iron refused, copper taken only up to its share (2 of 10)"));
+        step("arc: template off", () -> arcCheck(be -> {
+            be.receiveControl(selection("null"));
+            return ArcAlloys.template(be) == null && ((ArcFurnaceAccess) be).ntmgt$alloy().isEmpty();
+        }, "the selector's 'none' takes the template out"));
+    }
+
+    private static net.minecraft.nbt.CompoundTag selection(String name) {
+        var tag = new net.minecraft.nbt.CompoundTag();
+        tag.putString("selection", name);
+        tag.putInt("index", 0);
+        return tag;
+    }
+
+    private static java.util.Optional<BlockEntityMachineArcFurnace> arcBe() {
+        return server().overworld().getBlockEntity(arcCore) instanceof BlockEntityMachineArcFurnace be
+                ? java.util.Optional.of(be) : java.util.Optional.empty();
+    }
+
+    private static void arc(java.util.function.Consumer<BlockEntityMachineArcFurnace> action) {
+        onServer(() -> {
+            arcBe().ifPresent(action);
+            return null;
+        });
+    }
+
+    private static void arcCheck(java.util.function.Predicate<BlockEntityMachineArcFurnace> test, String text) {
+        String state = onServer(() -> arcBe().map(be -> {
+            boolean ok = test.test(be);
+            return (ok ? "" : "FAIL ") + "bath " + be.liquids.stream().map(m -> m.material.tagPath + " " + m.amount).toList()
+                    + ", progress " + be.progress + ", grid " + id(be.getItem(5)) + " x" + be.getItem(5).getCount();
+        }).orElse("FAIL no furnace"));
+        check(!state.startsWith("FAIL "), text + " (" + state.replaceFirst("^FAIL ", "") + ")");
+    }
+
+    /** Liquid mode, full power, the lid down and no delay, an empty bath and grid, three electrodes of a type. */
+    private static void arcReset(BlockEntityMachineArcFurnace be, ItemArcElectrode.EnumElectrodeType type) {
+        be.liquidMode = true;
+        be.power = BlockEntityMachineArcFurnace.MAX_POWER;
+        be.liquids.clear();
+        for (int i = 5; i <= 29; i++) be.setItem(i, ItemStack.EMPTY);
+        electrodes(be, type);
+        be.lid = 0;
+        be.delay = 0;
+        be.progress = 0;
+    }
+
+    private static void electrodes(BlockEntityMachineArcFurnace be, ItemArcElectrode.EnumElectrodeType type) {
+        for (int i = 0; i < 3; i++) be.setItem(i, ModItems.ARC_ELECTRODE.stack(type));
+    }
+
+    private static int bath(BlockEntityMachineArcFurnace be, NTMMaterial mat) {
+        int sum = 0;
+        for (Mats.MaterialStack m : be.liquids) if (m.material == mat) sum += m.amount;
+        return sum;
+    }
+
+    private static ItemStack ingots(String material, int count) {
+        var tag = net.minecraft.tags.TagKey.create(net.minecraft.core.registries.Registries.ITEM,
+                ResourceLocation.fromNamespaceAndPath("c", "ingots/" + material));
+        return BuiltInRegistries.ITEM.getTag(tag).filter(s -> s.size() > 0)
+                .map(s -> new ItemStack(s.get(0), count)).orElse(ItemStack.EMPTY);
+    }
 
     /**
      * Shared fluids between the two mods' pipes and tanks: a GT pipe carries NTM's fluids (liquid and gas) into a
@@ -1077,6 +1303,10 @@ public final class MoldStand {
     }
 
     // ---------------------------------------------------------------- result
+
+    private static void step(String name, Runnable action) {
+        step(name, action, 2);
+    }
 
     private static void step(String name, Runnable action, int waitAfter) {
         steps.addLast(new Step(name, action, waitAfter));

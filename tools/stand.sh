@@ -16,6 +16,7 @@ done
 [ -d notes/stand-world ] || { [ -d run/world ] && cp -a --reflink=auto run/world notes/stand-world; }
 rm -rf run/saves/ntmgt-stand run/ntmgt-stand.txt run/screenshots/ntmgt-stand-* run/crash-reports run/exit-threads.txt
 mkdir -p run/saves && cp -a --reflink=auto notes/stand-world run/saves/ntmgt-stand && rm -f run/saves/ntmgt-stand/session.lock
+mkdir -p run/saves/ntmgt-stand/datapacks && cp -a tools/stand-datapack run/saves/ntmgt-stand/datapacks/ntmgt-stand  # test recipes (arc alloy)
 cat > notes/stand-run.sh <<EOR
 #!/bin/bash
 cd "$P"

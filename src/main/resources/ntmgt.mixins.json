@@ -4,6 +4,7 @@
   "package": "com.gcroyalatomics.ntmgt.mixin",
   "compatibilityLevel": "JAVA_21",
   "mixins": [
+    "ArcFurnaceMixin",
     "CrucibleRecipesMixin",
     "CrucibleSmeltingPageMixin",
     "FluidEntryAccessor",
@@ -21,6 +22,7 @@
     "StrandCasterMenuMixin"
   ],
   "client": [
+    "client.ArcFurnaceScreenMixin",
     "client.FluidTooltipFormulaMixin"
   ],
   "injectors": {

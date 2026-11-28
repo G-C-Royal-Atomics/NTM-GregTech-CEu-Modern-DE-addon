@@ -1,0 +1,12 @@
+{
+  "type": "ntmgt:arc_alloy",
+  "name": "ntmgt.stand.bronze",
+  "heat": 3000,
+  "input_materials": [
+    {"material": "copper", "amount": 216},
+    {"material": "tin", "amount": 72}
+  ],
+  "output_materials": [
+    {"material": "bronze", "amount": 288}
+  ]
+}

@@ -13,6 +13,9 @@ public final class NtmGt {
     public NtmGt(IEventBus modBus, net.neoforged.fml.ModContainer container) {
         NtmGtConfig.register(container);
         if (NtmGtConfig.on(NtmGtConfig.NTM_METALS_AS_GT)) NtmGtNewMaterials.register();
+        // Arc furnace alloy templates: an NTM recipe table of ours (type ntmgt:arc_alloy), through NTM's addon API.
+        com.hbm.registration.NeoForgeRegistrar.subscribe(MOD_ID, modBus);
+        com.hbm.inventory.recipes.ModRecipes.addon(com.gcroyalatomics.ntmgt.arc.ArcAlloyRecipes.INSTANCE);
         modBus.addListener(NtmGtMaterials::onPostMaterial);
         modBus.addListener(com.gcroyalatomics.ntmgt.compat.GtFluidLinks::onCreativeTab);
         modBus.addListener((net.neoforged.fml.event.lifecycle.FMLCommonSetupEvent e) ->

@@ -1,0 +1,10 @@
+{
+  "type": "ntmgt:arc_alloy",
+  "input_materials": [
+    {"material": "tungsten", "amount": 72},
+    {"material": "steel", "amount": 72}
+  ],
+  "output_materials": [
+    {"material": "tungsten_steel", "amount": 144}
+  ]
+}

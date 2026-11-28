@@ -18,5 +18,12 @@
   "material.ntmgt.starmetal": "Starmetal",
   "material.ntmgt.tc_alloy": "Technetium Steel",
   "material.ntmgt.weapon_steel": "Weapon Steel",
-  "material.ntmgt.workers_alloy": "Desh"
+  "material.ntmgt.workers_alloy": "Desh",
+  "gui.ntmgt.arc_alloy.none": "Alloy template: none",
+  "gui.ntmgt.arc_alloy.choose": "Click to choose an alloy template",
+  "gui.ntmgt.arc_alloy.heat": "Electrode heat needed: %s K",
+  "gui.ntmgt.arc_alloy.electrodes": "Electrodes give: %s K",
+  "gui.ntmgt.arc_alloy.too_cold": "Not enough heat: the metals do not alloy",
+  "gui.ntmgt.arc_alloy.solid": "Alloys are made in liquid mode only",
+  "gui.ntmgt.arc_alloy.bath": "Bath share:"
 }

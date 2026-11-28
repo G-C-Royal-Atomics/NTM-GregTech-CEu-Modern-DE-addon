@@ -94,7 +94,28 @@ public final class NtmGtConfig {
             .comment("GT items get NTM's hazards (radiation, heat, ...) from their materials.",
                     "Applied on world load / /reload.")
             .define("hazards.ntmHazardsOnGtItems", true);
+    public static final ModConfigSpec.BooleanValue ARC_ALWAYS_MELT = C
+            .comment("The large arc furnace (liquid mode) melts the next batch while metal is still in it",
+                    "and pours continuously; a batch that does not fit waits with a full bar, as the crucible does.",
+                    "Off: NTM's own furnace, which melts only into an empty bath.")
+            .define("arcFurnace.alwaysMelt", true);
+    public static final ModConfigSpec.BooleanValue ARC_ALLOYS = C
+            .comment("Alloy templates in the large arc furnace (button under the power bar, liquid mode only):",
+                    "recipes of type ntmgt:arc_alloy, see the README. The bath is shared between the inputs",
+                    "in the recipe's proportions, only the alloy is poured.")
+            .define("arcFurnace.alloyTemplates", true);
+    public static final ModConfigSpec.IntValue HEAT_GRAPHITE = heat("graphite", 700);
+    public static final ModConfigSpec.IntValue HEAT_LANTHANIUM = heat("lanthanium", 1000);
+    public static final ModConfigSpec.IntValue HEAT_DESH = heat("desh", 1350);
+    public static final ModConfigSpec.IntValue HEAT_SATURNITE = heat("saturnite", 1800);
     static final ModConfigSpec COMMON = C.build();
+
+    private static ModConfigSpec.IntValue heat(String electrode, int def) {
+        return C.comment("Heat a " + electrode + " electrode gives, in kelvin as GT's blast temperatures: an alloy",
+                        "template needs the three electrodes together to reach its \"heat\" (by default the alloy's",
+                        "GT blast temperature). Defaults: 3 graphite 2100 K ... 3 saturnite 5400 K, every mix differs.")
+                .defineInRange("arcFurnace.electrodeHeat." + electrode, def, 0, 1_000_000);
+    }
 
     private static ModConfigSpec.IntValue quanta(String path, int def, String comment) {
         return C.comment(comment).defineInRange(path, def, 0, 100_000);

@@ -15,7 +15,8 @@ Three files in `config/`, every option commented inside:
   GT metals as NTM materials (and which to leave out), shared fluids, GT radioactivity off. Restart to apply.
 - `ntmgt-common.toml` — game rules: what GT items melt in NTM's crucible, hot ingots, slag for rubber and
   plastics, cable insulation, GT ores and their metal/stone amounts, GT molds in NTM's foundry, NTM ducts taking
-  from GT only on the output side, NTM hazards on GT items. Read while the game runs.
+  from GT only on the output side, NTM hazards on GT items, the arc furnace's melting, alloy templates and
+  electrode heat. Read while the game runs.
 - `ntmgt-client.toml` — tooltips (formulas, fluid lines, material ids) and what JEI hides.
 
 ### Molten metal ids
@@ -37,6 +38,40 @@ files take these names, e.g. a crucible alloy in a datapack (`data/<pack>/recipe
 
 72 = one ingot. In game: hover molten metal or scraps (JEI's crucible and casting pages) with advanced tooltips
 (F3+H) on — the last line is `NTM material: <id>` (`tooltips.materialIds = "always"` shows it without F3+H).
+
+### Arc furnace alloys
+
+The large arc furnace in liquid mode melts the next batch while metal is still in it and pours all the time. A
+batch that does not fit waits with a full bar until there is room.
+
+Alloy templates are chosen with the button under the power bar. It opens the same recipe selector as the
+assembly machine. A template:
+
+- shares the bath between its inputs in the recipe's proportions. When an input has its share (bath, grid and
+  queue together), more of it is refused, so a hopper cannot fill the furnace with one metal. Items that melt into
+  anything else are refused too;
+- turns the inputs into the alloy when the three electrodes give enough heat together, in kelvin like GT's blast
+  temperatures: graphite 700, lanthanium 1000, desh 1350, saturnite 1800 by default (`arcFurnace.electrodeHeat.*`
+  in `ntmgt-common.toml`). One strong electrode and two weak ones are fine if the sum is enough. Three graphite give
+  2100 K, three saturnite 5400 K, and each of the 20 mixes gives a different sum;
+- pours only the alloy. The rest stays in the bath until the template is taken out (the cross in the selector),
+  then everything pours.
+
+Recipes are a datapack (`data/<pack>/recipe/<name>.json`), amounts in NTM quanta:
+
+```json
+{
+  "type": "ntmgt:arc_alloy",
+  "heat": 3000,
+  "icon": {"id": "gtceu:tungsten_steel_ingot"},
+  "input_materials": [{"amount": 72, "material": "tungsten"}, {"amount": 72, "material": "steel"}],
+  "output_materials": [{"amount": 144, "material": "tungsten_steel"}]
+}
+```
+
+`heat` is optional: without it the alloy's GT blast temperature is taken (tungsten steel 3000 K, HSS-G 4200 K;
+none means any electrodes). `icon` is optional: without it the template shows the alloy's ingot. `name` (optional)
+sets the template's id, by default it is the file name. The mod ships no templates.
 
 ## Build
 
