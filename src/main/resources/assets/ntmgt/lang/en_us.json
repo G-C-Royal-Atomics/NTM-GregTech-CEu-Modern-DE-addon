@@ -19,6 +19,7 @@
   "material.ntmgt.tc_alloy": "Technetium Steel",
   "material.ntmgt.weapon_steel": "Weapon Steel",
   "material.ntmgt.workers_alloy": "Desh",
+  "gui.ntmgt.arc_alloy.page": "Arc Furnace Alloys",
   "gui.ntmgt.arc_alloy.none": "Alloy template: none",
   "gui.ntmgt.arc_alloy.choose": "Click to choose an alloy template",
   "gui.ntmgt.arc_alloy.heat": "Electrode heat needed: %s K",

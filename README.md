@@ -17,7 +17,8 @@ Three files in `config/`, every option commented inside:
   plastics, cable insulation, GT ores and their metal/stone amounts, GT molds in NTM's foundry, NTM ducts taking
   from GT only on the output side, NTM hazards on GT items, the arc furnace's melting, alloy templates and
   electrode heat. Read while the game runs.
-- `ntmgt-client.toml` — tooltips (formulas, fluid lines, material ids) and what JEI hides.
+- `ntmgt-client.toml` — tooltips (formulas, fluid lines, material ids), GT marks in the multi fluid identifier
+  and what JEI hides.
 
 ### Molten metal ids
 
@@ -57,7 +58,8 @@ assembly machine. A template:
 - pours only the alloy. The rest stays in the bath until the template is taken out (the cross in the selector),
   then everything pours.
 
-Recipes are a datapack (`data/<pack>/recipe/<name>.json`), amounts in NTM quanta:
+JEI has a page of them ("Arc Furnace Alloys", U on the furnace, R on an alloy's ingot). Recipes are a datapack
+(`data/<pack>/recipe/<name>.json`), amounts in NTM quanta:
 
 ```json
 {

@@ -19,6 +19,7 @@
   "material.ntmgt.tc_alloy": "Технециевая сталь",
   "material.ntmgt.weapon_steel": "Оружейная сталь",
   "material.ntmgt.workers_alloy": "Деш",
+  "gui.ntmgt.arc_alloy.page": "Сплавы дуговой печи",
   "gui.ntmgt.arc_alloy.none": "Шаблон сплава: нет",
   "gui.ntmgt.arc_alloy.choose": "Нажми, чтобы выбрать шаблон сплава",
   "gui.ntmgt.arc_alloy.heat": "Нужно тепла электродов: %s K",

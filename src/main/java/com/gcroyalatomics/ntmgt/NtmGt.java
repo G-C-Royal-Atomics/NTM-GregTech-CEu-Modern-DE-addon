@@ -24,6 +24,8 @@ public final class NtmGt {
                     com.gcroyalatomics.ntmgt.compat.GtNtmMats.recolor();
                 }));
         if (net.neoforged.fml.loading.FMLEnvironment.dist.isClient()) {
+            modBus.addListener((net.neoforged.fml.event.lifecycle.FMLClientSetupEvent e) ->
+                    e.enqueueWork(() -> com.gcroyalatomics.ntmgt.arc.ArcAlloyPage.register()));
             net.neoforged.neoforge.common.NeoForge.EVENT_BUS.addListener(
                     com.gcroyalatomics.ntmgt.compat.NtmFormulas::onTooltip);
             net.neoforged.neoforge.common.NeoForge.EVENT_BUS.addListener(

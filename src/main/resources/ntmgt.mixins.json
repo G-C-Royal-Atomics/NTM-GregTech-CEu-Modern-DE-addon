@@ -17,12 +17,14 @@
     "NtmFluidFaceCacheMixin",
     "NtmFluidGatherMixin",
     "NtmMaterialNameMixin",
+    "NtmTurbineSteamMixin",
     "StrandCasterBlockMixin",
     "StrandCasterEntityMixin",
     "StrandCasterMenuMixin"
   ],
   "client": [
     "client.ArcFurnaceScreenMixin",
+    "client.FluidIdentifierScreenMixin",
     "client.FluidTooltipFormulaMixin"
   ],
   "injectors": {

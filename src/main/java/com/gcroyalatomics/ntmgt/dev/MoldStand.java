@@ -187,6 +187,9 @@ public final class MoldStand {
         jei();
         formulas();
         fluids();
+        steam();
+        largeTurbine();
+        identifier();
         arcFurnace();
 
         step("caster: go", () -> goTo(CASTER_FLOOR.offset(0, 1, -4)), 5);
@@ -688,6 +691,11 @@ public final class MoldStand {
         BlockPos b11 = FLUID_ROW.offset(4, 0, -14), u11 = b11.east(), r11 = u11.east(); // NTM acid -> GT chem reactor
         BlockPos p8 = FLUID_ROW.offset(8, 0, -5), b8 = p8.east();                   // acid pipe at an oil barrel
         net.minecraft.world.level.material.Fluid water = net.minecraft.world.level.material.Fluids.WATER;
+        net.minecraft.world.level.material.Fluid steam = fluid("gtceu:steam");
+        BlockPos s12 = FLUID_ROW.offset(16, 0, -2), u12 = s12.east(), f12 = u12.east();   // boiler -> steam furnace
+        BlockPos s13 = FLUID_ROW.offset(16, 0, -5), u13 = s13.east(), f13 = u13.east();  // boiler's front: no output
+        BlockPos h14 = FLUID_ROW.offset(16, 0, -8), u14 = h14.east(), b14 = u14.east();  // output hatch, front to duct
+        BlockPos h15 = FLUID_ROW.offset(12, 0, -5), u15 = h15.east(), b15 = u15.east();  // output hatch, side to duct
         step("fluids: build", () -> onServer(() -> {
             ServerLevel level = server().overworld();
             level.setBlockAndUpdate(p1, block("gtceu:stainless_steel_normal_fluid_pipe"));
@@ -767,6 +775,36 @@ public final class MoldStand {
             reactor.energyContainer.setEnergyStored(reactor.energyContainer.getEnergyCapacity());
             com.hbm.blocks.network.FluidPipeBlock.retypeNode(level, u11.asLong(), acid);
             com.hbm.blocks.network.FluidPipeBlock.refreshAround(level, u11);
+            for (BlockPos p : List.of(s12, s13)) {
+                level.setBlockAndUpdate(p, block("gtceu:lp_steam_solid_boiler"));
+                var boiler = (com.gregtechceu.gtceu.api.machine.steam.SteamBoilerMachine)
+                        com.gregtechceu.gtceu.api.machine.MetaMachine.getMachine(level, p);
+                boiler.setFrontFacing(p == s12 ? Direction.NORTH : Direction.EAST);
+                boiler.steamTank.fillInternal(new net.neoforged.neoforge.fluids.FluidStack(steam, 8000),
+                        net.neoforged.neoforge.fluids.capability.IFluidHandler.FluidAction.EXECUTE);
+            }
+            for (BlockPos p : List.of(f12, f13)) {
+                level.setBlockAndUpdate(p, block("gtceu:lp_steam_furnace"));
+                com.gregtechceu.gtceu.api.machine.MetaMachine.getMachine(level, p).setFrontFacing(Direction.NORTH);
+            }
+            for (BlockPos p : List.of(h14, h15)) {
+                level.setBlockAndUpdate(p, block("gtceu:lv_output_hatch"));
+                var hatch = (com.gregtechceu.gtceu.common.machine.multiblock.part.FluidHatchPartMachine)
+                        com.gregtechceu.gtceu.api.machine.MetaMachine.getMachine(level, p);
+                hatch.setFrontFacing(p == h14 ? Direction.EAST : Direction.NORTH);
+                hatch.tank.fillInternal(new net.neoforged.neoforge.fluids.FluidStack(oil, 4000),
+                        net.neoforged.neoforge.fluids.capability.IFluidHandler.FluidAction.EXECUTE);
+            }
+            for (BlockPos p : List.of(b14, b15)) {
+                level.setBlockAndUpdate(p, block("hbm:barrel_steel"));
+                barrel(p).tank.setTankType(oil);
+                barrel(p).setMode(com.hbm.blockentity.machine.storage.BlockEntityBarrel.MODE_RECEIVE);
+            }
+            for (BlockPos p : List.of(u12, u13, u14, u15)) {
+                level.setBlockAndUpdate(p, block("hbm:fluid_duct_paintable"));
+                com.hbm.blocks.network.FluidPipeBlock.retypeNode(level, p.asLong(), p == u12 || p == u13 ? steam : oil);
+                com.hbm.blocks.network.FluidPipeBlock.refreshAround(level, p);
+            }
             for (BlockPos duct : List.of(u4, u5, u6, u7, u9, u10)) {
                 com.hbm.blocks.network.FluidPipeBlock.retypeNode(level, duct.asLong(), oil);
                 com.hbm.blocks.network.FluidPipeBlock.refreshAround(level, duct);
@@ -790,6 +828,8 @@ public final class MoldStand {
         waitUntil("fluids: GT pipe → NTM barrel, oil", () -> amount(b3, oil) > 0, 20 * 20);
         waitUntil("fluids: NTM barrel → NTM duct → GT drum", () -> amount(d4, oil) > 0, 20 * 30);
         waitUntil("fluids: GT super tank (auto-output) → NTM duct → NTM barrel", () -> amount(b5, oil) > 0, 20 * 30);
+        waitUntil("fluids: GT boiler → NTM duct → GT steam furnace", () -> amount(f12, steam) > 0, 20 * 30);
+        waitUntil("fluids: GT output hatch → NTM duct → NTM barrel", () -> amount(b14, oil) > 0, 20 * 30);
         waitTicks(20 * 15); // the negative cases get time to go wrong
         step("fluids: report", () -> {
             check(amount(d1, acid) > 0, "GT pipe → GT drum: NTM sulfuric acid " + amount(d1, acid) + " mB");
@@ -809,6 +849,13 @@ public final class MoldStand {
                     + "without an output side: barrel " + amount(b9, oil) + ", tank keeps " + amount(t9, oil) + " mB");
             check(amount(b10, oil) == 0 && amount(d10, oil) == 4000, "NTM duct does not pull from a GT drum: barrel "
                     + amount(b10, oil) + ", drum keeps " + amount(d10, oil) + " mB");
+            check(amount(f12, steam) > 0, "GT boiler -> NTM duct -> GT steam furnace: steam in furnace "
+                    + amount(f12, steam) + ", boiler keeps " + amount(s12, steam) + " mB");
+            check(amount(f13, steam) == 0 && amount(s13, steam) == 8000, "NTM duct at a GT boiler's front takes no "
+                    + "steam: furnace " + amount(f13, steam) + ", boiler keeps " + amount(s13, steam) + " mB");
+            check(amount(b14, oil) > 0, "GT output hatch (front) -> NTM duct -> NTM barrel: oil " + amount(b14, oil));
+            check(amount(b15, oil) == 0 && amount(h15, oil) == 4000, "NTM duct at a GT output hatch's side takes "
+                    + "nothing: barrel " + amount(b15, oil) + ", hatch keeps " + amount(h15, oil) + " mB");
             String reactorState = onServer(() -> {
                 var reactor = com.gregtechceu.gtceu.api.machine.MetaMachine.getMachine(server().overworld(), r11)
                         instanceof com.gregtechceu.gtceu.api.machine.SimpleTieredMachine m ? m : null;
@@ -950,6 +997,199 @@ public final class MoldStand {
         }, 5);
     }
 
+    private static final BlockPos STEAM_FLOOR = ORIGIN.offset(32, 0, 30); // own ground, off the platform
+
+    /** GT's and NTM's steam do not mix (balance): not in NTM's turbine, not in GT's steam machines, not in barrels. */
+    private static void steam() {
+        var gt = fluid("gtceu:steam");
+        var ntm = fluid("hbm:steam");
+        BlockPos t = STEAM_FLOOR.offset(0, 1, 0), tb = t.west();                                  // boiler touches turbine
+        BlockPos u = STEAM_FLOOR.offset(0, 1, 4), ub = u.west(2), ud = u.west();                  // gt duct
+        BlockPos v = STEAM_FLOOR.offset(0, 1, 8), vb = v.west(2), vd = v.west();                  // ntm duct
+        BlockPos w = STEAM_FLOOR.offset(0, 1, 12), wb = w.west(2), wd = w.west();                 // ntm barrel -> gt furnace
+        BlockPos x = STEAM_FLOOR.offset(0, 1, 16), xb = x.west();                                 // boiler touches ntm barrel
+        BlockPos y = STEAM_FLOOR.offset(0, 1, 20), yb = y.west(2), yd = y.west();                 // control: ntm -> turbine
+        step("steam: build", () -> onServer(() -> {
+            ServerLevel level = server().overworld();
+            for (BlockPos p : BlockPos.betweenClosed(STEAM_FLOOR.offset(-4, 0, -2), STEAM_FLOOR.offset(4, 5, 22)))
+                level.setBlockAndUpdate(p, p.getY() == STEAM_FLOOR.getY()
+                        ? net.minecraft.world.level.block.Blocks.STONE.defaultBlockState()
+                        : net.minecraft.world.level.block.Blocks.AIR.defaultBlockState());
+            for (BlockPos p : List.of(t, u, v, y)) level.setBlockAndUpdate(p, block("hbm:machine_turbine"));
+            level.setBlockAndUpdate(w, block("gtceu:lp_steam_furnace"));
+            for (BlockPos p : List.of(tb, ub, vb, xb)) {
+                level.setBlockAndUpdate(p, block("gtceu:lp_steam_solid_boiler"));
+                var boiler = (com.gregtechceu.gtceu.api.machine.steam.SteamBoilerMachine)
+                        com.gregtechceu.gtceu.api.machine.MetaMachine.getMachine(level, p);
+                boiler.setFrontFacing(Direction.WEST);
+                boiler.steamTank.fillInternal(new net.neoforged.neoforge.fluids.FluidStack(gt, 8000),
+                        net.neoforged.neoforge.fluids.capability.IFluidHandler.FluidAction.EXECUTE);
+            }
+            for (BlockPos p : List.of(wb, yb, x)) {
+                level.setBlockAndUpdate(p, block("hbm:barrel_steel"));
+                barrel(p).tank.setTankType(ntm);
+                if (p != x) barrel(p).tank.setFill(8000);
+                barrel(p).setMode(p == x ? com.hbm.blockentity.machine.storage.BlockEntityBarrel.MODE_RECEIVE
+                        : com.hbm.blockentity.machine.storage.BlockEntityBarrel.MODE_SEND);
+            }
+            for (BlockPos p : List.of(ud, vd, wd, yd)) {
+                level.setBlockAndUpdate(p, block("hbm:fluid_duct_paintable"));
+                com.hbm.blocks.network.FluidPipeBlock.retypeNode(level, p.asLong(), p == ud ? gt : ntm);
+                com.hbm.blocks.network.FluidPipeBlock.refreshAround(level, p);
+            }
+            return null;
+        }), 5);
+        waitTicks(20 * 15);
+        step("steam: report", () -> {
+            String kind = BuiltInRegistries.FLUID.getKey(com.hbm.inventory.fluid.NTMFluidProperties.kindOf(gt)).toString();
+            check(kind.equals("gtceu:steam"), "NTM counts GT's steam as " + kind);
+            check(amount(tb, gt) == 8000, "GT boiler touching an NTM turbine keeps its steam: " + amount(tb, gt)
+                    + ", turbine " + tanks(t));
+            check(amount(ub, gt) == 8000, "GT boiler -> NTM duct (GT steam) -> NTM turbine: boiler keeps "
+                    + amount(ub, gt) + ", turbine " + tanks(u));
+            check(amount(vb, gt) == 8000, "GT boiler -> NTM duct (NTM steam) -> NTM turbine: boiler keeps "
+                    + amount(vb, gt) + ", turbine " + tanks(v));
+            check(amount(wb, ntm) == 8000, "NTM steam -> NTM duct -> GT steam furnace: barrel keeps " + amount(wb, ntm)
+                    + ", furnace ntm " + amount(w, ntm) + " gt " + amount(w, gt));
+            check(amount(xb, gt) == 8000, "GT boiler touching an NTM steam barrel keeps its steam: " + amount(xb, gt)
+                    + ", barrel " + tanks(x));
+            check(amount(yb, ntm) < 8000, "control, NTM steam -> NTM duct -> NTM turbine: barrel keeps "
+                    + amount(yb, ntm) + ", turbine " + tanks(y));
+        }, 5);
+    }
+
+    private static final BlockPos TURBINE_FLOOR = ORIGIN.offset(48, 0, 10);
+    private static BlockPos turbineCore;
+
+    /** NTM's old industrial turbine, every block and side: what another mod's pipe can put in. */
+    private static void largeTurbine() {
+        var gt = fluid("gtceu:steam");
+        var ntm = fluid("hbm:steam");
+        step("turbine: ground", () -> onServer(() -> {
+            for (BlockPos p : BlockPos.betweenClosed(TURBINE_FLOOR.offset(-7, -1, -7), TURBINE_FLOOR.offset(7, 9, 7)))
+                server().overworld().setBlockAndUpdate(p, p.getY() <= TURBINE_FLOOR.getY()
+                        ? Blocks.STONE.defaultBlockState() : Blocks.AIR.defaultBlockState());
+            return null;
+        }), 5);
+        step("turbine: go", () -> goTo(TURBINE_FLOOR.offset(0, 1, -4)), 5);
+        step("turbine: hold", () -> hold(new ItemStack(BuiltInRegistries.ITEM.get(
+                ResourceLocation.parse("hbm:machine_large_turbine")))), 5);
+        step("turbine: place", () -> clickFace(TURBINE_FLOOR, Direction.UP), 20);
+        step("turbine: find", () -> {
+            turbineCore = onServer(() -> {
+                for (BlockPos p : BlockPos.betweenClosed(TURBINE_FLOOR.offset(-7, 0, -7), TURBINE_FLOOR.offset(7, 8, 7)))
+                    if (server().overworld().getBlockEntity(p)
+                            instanceof com.hbm.blockentity.machine.BlockEntityMachineLargeTurbine) return p.immutable();
+                return null;
+            });
+            check(turbineCore != null, "old industrial turbine placed (core " + turbineCore + ")");
+            if (turbineCore == null) steps.removeIf(s -> s.name().startsWith("turbine"));
+        }, 2);
+        step("turbine: as placed", () -> check(turbineTakes(gt) == 0 && turbineTakes(ntm) > 0,
+                "old industrial turbine as placed: faces that take GT steam " + turbineTakes(gt) + ", NTM steam "
+                        + turbineTakes(ntm) + "; " + tanks(turbineCore)));
+        step("turbine: identifier", () -> onServer(() -> {
+            var be = (com.hbm.blockentity.machine.BlockEntityMachineLargeTurbine)
+                    server().overworld().getBlockEntity(turbineCore);
+            var id = new ItemStack(BuiltInRegistries.ITEM.get(ResourceLocation.parse("hbm:fluid_identifier_multi")));
+            id.set(com.hbm.items.ModDataComponents.FLUID_IDENTIFIER.get(),
+                    com.hbm.items.machine.FluidIdentifierData.EMPTY.withPrimary(gt));
+            be.setItem(0, id);
+            return null;
+        }), 10);
+        step("turbine: with GT identifier", () -> {
+            check(turbineTakes(gt) == 0 && turbineTakes(ntm) > 0, "old industrial turbine after an identifier with GT "
+                    + "steam: faces that take GT steam " + turbineTakes(gt) + ", NTM steam " + turbineTakes(ntm) + "; "
+                    + tanks(turbineCore));
+            onServer(() -> {
+                ((com.hbm.blockentity.machine.BlockEntityMachineLargeTurbine)
+                        server().overworld().getBlockEntity(turbineCore)).tanks[0].setTankType(gt);
+                return null;
+            });
+            check(turbineTakes(gt) == 0, "old industrial turbine set to GT steam in an older save: faces that take it "
+                    + turbineTakes(gt) + "; " + tanks(turbineCore));
+        });
+    }
+
+    private static int turbineTakes(net.minecraft.world.level.material.Fluid fluid) {
+        return onServer(() -> {
+            int faces = 0;
+            ServerLevel level = server().overworld();
+            for (BlockPos p : BlockPos.betweenClosed(turbineCore.offset(-5, -1, -5), turbineCore.offset(5, 5, 5)))
+                for (Direction d : Direction.values()) {
+                    var cap = level.getCapability(net.neoforged.neoforge.capabilities.Capabilities.FluidHandler.BLOCK, p, d);
+                    if (cap != null && !level.getBlockState(p).isAir() && cap.fill(
+                            new net.neoforged.neoforge.fluids.FluidStack(fluid, 1000),
+                            net.neoforged.neoforge.fluids.capability.IFluidHandler.FluidAction.SIMULATE) > 0) faces++;
+                }
+            return faces;
+        });
+    }
+
+    private static String tanks(BlockPos pos) {
+        return onServer(() -> {
+            StringBuilder out = new StringBuilder();
+            if (server().overworld().getBlockEntity(pos) instanceof com.hbm.api.fluidmk2.IFluidHandlerMK2 m)
+                m.forEachTank(tk -> out.append(tk.getFluid() == null ? "-" : BuiltInRegistries.FLUID.getKey(tk.getFluid()))
+                        .append(' ').append(tk.getFill()).append("; "));
+            else out.append("no NTM tank at ").append(server().overworld().getBlockState(pos));
+            return out.toString();
+        });
+    }
+
+    /** The multi fluid identifier's screen: both steams found, GT's told apart (FluidIdentifierScreenMixin). */
+    private static void identifier() {
+        Minecraft mc = Minecraft.getInstance();
+        step("identifier: give", () -> onServer(() -> {
+            player().getInventory().clearContent();
+            player().getInventory().setItem(0, new ItemStack(BuiltInRegistries.ITEM.get(
+                    ResourceLocation.parse("hbm:fluid_identifier_multi"))));
+            player().inventoryMenu.broadcastChanges();
+            return null;
+        }), 10);
+        step("identifier: open", () -> {
+            mc.player.getInventory().selected = 0;
+            mc.setScreen(new com.hbm.client.gui.ScreenFluidIdentifier(mc.player));
+        }, 10);
+        for (String typed : List.of("steam", "steam gt")) {
+            step("identifier: search " + typed, () -> {
+                if (!(mc.screen instanceof com.hbm.client.gui.ScreenFluidIdentifier)) {
+                    check(false, "identifier screen is open: " + mc.screen);
+                    return;
+                }
+                ((net.minecraft.client.gui.components.EditBox) field(mc.screen, "search")).setValue(typed);
+                var found = java.util.Arrays.stream((net.minecraft.world.level.material.Fluid[])
+                                field(mc.screen, "searchArray")).filter(java.util.Objects::nonNull)
+                        .map(f -> BuiltInRegistries.FLUID.getKey(f).toString()).toList();
+                if (typed.equals("steam")) check(found.size() >= 2 && found.get(0).equals("hbm:steam")
+                        && found.get(1).equals("gtceu:steam"), "identifier, \"steam\": " + found);
+                else check(!found.isEmpty() && found.get(0).equals("gtceu:steam")
+                        && found.stream().allMatch(f -> f.startsWith("gtceu:")), "identifier, \"steam gt\": " + found);
+                // the pointer on the GT steam, for the tooltip in the shot
+                int k = found.indexOf("gtceu:steam");
+                double scale = mc.getWindow().getGuiScale();
+                org.lwjgl.glfw.GLFW.glfwSetCursorPos(mc.getWindow().getWindow(),
+                        ((int) field(mc.screen, "guiLeft") + 14 + k * 18) * scale,
+                        ((int) field(mc.screen, "guiTop") + 38) * scale);
+            }, 15);
+            step("identifier: shot", () -> shot("identifier-" + typed.replace(' ', '-')), 10);
+        }
+        step("identifier: close", () -> {
+            mc.setScreen(null);
+            clearInventory();
+        }, 5);
+    }
+
+    private static Object field(Object of, String name) {
+        try {
+            var f = of.getClass().getDeclaredField(name);
+            f.setAccessible(true);
+            return f.get(of);
+        } catch (ReflectiveOperationException ex) {
+            throw new RuntimeException(ex);
+        }
+    }
+
     private static void jei() {
         ItemStack gearMold = new ItemStack(gtItem("gear_casting_mold"));
         ItemStack gear = new ItemStack(gtItem("steel_gear"));
@@ -1087,6 +1327,22 @@ public final class MoldStand {
             }
             check(ok, "JEI 'Sulfuric Acid' buckets empty into a plain bucket: " + out);
         }, 10);
+        step("jei: arc alloys", () -> {
+            var rt = StandJeiPlugin.runtime;
+            var type = new mezz.jei.api.recipe.RecipeType<>(com.gcroyalatomics.ntmgt.arc.ArcAlloyPage.ID,
+                    ArcAlloyRecipe.class);
+            var all = rt.getRecipeManager().createRecipeLookup(type).get().map(r -> r.getInternalName()).sorted().toList();
+            check(all.size() == 2, "JEI page of arc alloys: " + all);
+            for (String item : List.of("gtceu:tungsten_steel_ingot", "gtceu:bronze_ingot")) {
+                var focus = rt.getJeiHelpers().getFocusFactory().createFocus(
+                        mezz.jei.api.recipe.RecipeIngredientRole.OUTPUT, mezz.jei.api.constants.VanillaTypes.ITEM_STACK,
+                        new ItemStack(BuiltInRegistries.ITEM.get(ResourceLocation.parse(item))));
+                long n = rt.getRecipeManager().createRecipeLookup(type).limitFocus(List.of(focus)).get().count();
+                check(n == 1, "JEI: R on " + item + " finds the arc alloy (" + n + ")");
+            }
+            rt.getRecipesGui().showTypes(List.of(type));
+        }, 20);
+        step("jei: arc alloys shot", () -> shot("jei-arc-alloys"), 5);
         step("jei: close", () -> Minecraft.getInstance().setScreen(null), 5);
     }
 

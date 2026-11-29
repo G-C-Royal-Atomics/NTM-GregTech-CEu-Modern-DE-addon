@@ -131,6 +131,10 @@ public final class NtmGtConfig {
     public static final ModConfigSpec.BooleanValue FLUID_TOOLTIPS = K
             .comment("Formula and temperature lines for NTM fluids (in containers, JEI, GT tanks).")
             .define("tooltips.fluidLines", true);
+    public static final ModConfigSpec.BooleanValue IDENTIFIER_MARKS = K
+            .comment("NTM's multi fluid identifier tells GT's fluids from NTM's of the same name (steam): a GT mark,",
+                    "the mod's name in the tooltip, names in your language, exact matches first in the search.")
+            .define("fluidIdentifier.markGtFluids", true);
     public static final ModConfigSpec.ConfigValue<String> MATERIAL_IDS = K
             .comment("NTM material id under molten metal and scraps (JEI crucible/casting pages), the name NTM's",
                     "recipe files use ({\"material\": \"bronze\"}): \"advanced\" = with F3+H, \"always\", \"never\".")
@@ -176,6 +180,7 @@ public final class NtmGtConfig {
 
     private static final List<ModConfigSpec.ConfigValue<?>> STARTUP_VALUES = List.of(NTM_METALS_AS_GT, LINK_NTM_ITEMS,
             GT_METALS_AS_NTM, GT_METALS_EXCLUDED, SHARED_FLUIDS, GT_RADIATION_OFF, GT_FORMULAS);
-    private static final List<ModConfigSpec.ConfigValue<?>> CLIENT_VALUES = List.of(ITEM_FORMULAS, FLUID_TOOLTIPS, MATERIAL_IDS,
+    private static final List<ModConfigSpec.ConfigValue<?>> CLIENT_VALUES = List.of(ITEM_FORMULAS, FLUID_TOOLTIPS, IDENTIFIER_MARKS,
+            MATERIAL_IDS,
             JEI_HIDE_REPLACED, JEI_HIDE_POURED);
 }
