@@ -50,7 +50,8 @@
         "state": {
           "Name": "hbm:ore_gneiss_rare"
         },
-        "weight": 10
+        "weight": 10,
+        "size": 0.5
       },
       {
         "state": {

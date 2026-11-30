@@ -24,10 +24,12 @@ import java.util.List;
  * nearest blot. It all comes from the world seed and the cell, so chunks agree on a blot in any order of generation.
  */
 public final class OreBlotsFeature extends Feature<OreBlotsFeature.Config> {
-    public record Ore(BlockState state, int weight) {
+    /** size: this ore's blots against the others, a part of the radius. */
+    public record Ore(BlockState state, int weight, double size) {
         static final Codec<Ore> CODEC = RecordCodecBuilder.create(i -> i.group(
                 BlockState.CODEC.fieldOf("state").forGetter(Ore::state),
-                Codec.intRange(1, 10000).fieldOf("weight").forGetter(Ore::weight)).apply(i, Ore::new));
+                Codec.intRange(1, 10000).fieldOf("weight").forGetter(Ore::weight),
+                Codec.doubleRange(0.1, 1).optionalFieldOf("size", 1.0).forGetter(Ore::size)).apply(i, Ore::new));
     }
 
     /** Radii are of the mean circle, the edge is up to half as far again; kept under a cell, so 3x3 cells are enough. */
@@ -78,7 +80,7 @@ public final class OreBlotsFeature extends Feature<OreBlotsFeature.Config> {
         int pick = r.nextInt(cfg.ores.stream().mapToInt(Ore::weight).sum());
         for (Ore ore : cfg.ores) {
             pick -= ore.weight;
-            if (pick < 0) return new Blot(x, z, radius, p2, p3, p5, ore.state);
+            if (pick < 0) return new Blot(x, z, radius * ore.size, p2, p3, p5, ore.state);
         }
         throw new IllegalStateException();
     }

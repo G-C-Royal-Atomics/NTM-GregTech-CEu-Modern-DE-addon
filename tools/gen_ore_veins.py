@@ -114,11 +114,13 @@ for world, features in SCATTERED.items():
         "features": ["hbm:" + f for f in features], "steps": "underground_ores"})
 # NTM's schist (stone_gneiss, a lens up to 9 thick round y 30): blots, the ores by about NTM's own shares, the rare ones up.
 SCHIST = {"copper": 28, "iron": 22, "uranium": 22, "gas": 18, "gold": 12, "lithium": 10, "rare": 10, "asbestos": 8}
+SCHIST_SIZE = {"rare": 0.5}  # radius against the others
 data = ROOT + "data/ntmgt/"
 write(data + "worldgen/configured_feature/schist_blots.json", {"type": "ntmgt:ore_blots", "config": {
     "host": "hbm:stone_gneiss", "min_y": 20, "max_y": 44, "cell": 24, "min_radius": 8.0, "max_radius": 12.0,
     "density": 0.8, "edge_density": 0.25,
-    "ores": [{"state": {"Name": "hbm:ore_gneiss_" + o}, "weight": w} for o, w in SCHIST.items()]}})
+    "ores": [{"state": {"Name": "hbm:ore_gneiss_" + o}, "weight": w}
+             | ({"size": SCHIST_SIZE[o]} if o in SCHIST_SIZE else {}) for o, w in SCHIST.items()]}})
 write(data + "worldgen/placed_feature/schist_blots.json", {"feature": "ntmgt:schist_blots", "placement": [
     {"type": "hbm:world_config", "switches": ["overworld_ores"]}, {"type": "minecraft:biome"}]})
 schist = {"neoforge:conditions": [{"type": "ntmgt:schist_blots"}], "biomes": "#minecraft:is_overworld"}
