@@ -59,7 +59,12 @@
   "indicators": [
     {
       "type": "gtceu:surface",
-      "block": "gtceu:cobalt",
+      "block": {
+        "Name": "ntmgt:trixite_indicator",
+        "Properties": {
+          "facing": "down"
+        }
+      },
       "density": 0.2,
       "placement": "above",
       "radius": 5

@@ -56,6 +56,9 @@ and the coltan and australium fields stay. `worldgen.ntmOresInGtVeins` in the co
 The ores of NTM's graphitic schist lie in blots, one ore to a blot, about twice as much as before: feature
 `ntmgt:schist_blots` (type `ntmgt:ore_blots`, ores and sizes in its JSON), `worldgen.schistOreBlots` in the config.
 
+Veins of ores GT has no surface rock for have the addon's own (`ntmgt:*_indicator`); like GT's, a click marks the vein on
+the map.
+
 GT's prospectors show NTM's ores in their own colours (`prospector.ntmOres`); more blocks for them to see go into the
 block tag `ntmgt:prospector_ores`.
 

@@ -68,7 +68,12 @@
   "indicators": [
     {
       "type": "gtceu:surface",
-      "block": "gtceu:scheelite",
+      "block": {
+        "Name": "ntmgt:tungsten_indicator",
+        "Properties": {
+          "facing": "down"
+        }
+      },
       "density": 0.2,
       "placement": "surface",
       "radius": 5

@@ -1,0 +1,27 @@
+{
+  "variants": {
+    "facing=down": {
+      "model": "ntmgt:block/ore_indicator"
+    },
+    "facing=up": {
+      "model": "ntmgt:block/ore_indicator",
+      "x": 180
+    },
+    "facing=north": {
+      "model": "ntmgt:block/ore_indicator",
+      "y": 90
+    },
+    "facing=south": {
+      "model": "ntmgt:block/ore_indicator",
+      "y": 270
+    },
+    "facing=west": {
+      "model": "ntmgt:block/ore_indicator",
+      "x": 270
+    },
+    "facing=east": {
+      "model": "ntmgt:block/ore_indicator",
+      "x": 90
+    }
+  }
+}

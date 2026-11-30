@@ -21,6 +21,7 @@ public final class NtmGt {
         com.gcroyalatomics.ntmgt.compat.GtIronOres.register(modBus);
         com.gcroyalatomics.ntmgt.compat.OreVeins.register(modBus);
         com.gcroyalatomics.ntmgt.world.OreBlotsFeature.register(modBus);
+        com.gcroyalatomics.ntmgt.world.OreIndicatorBlock.register(modBus);
         net.neoforged.neoforge.common.NeoForge.EVENT_BUS.addListener(com.gcroyalatomics.ntmgt.compat.OreVeins::onServer);
         modBus.addListener(com.gcroyalatomics.ntmgt.compat.SharedTools::onComponents);
         net.neoforged.neoforge.common.NeoForge.EVENT_BUS.addListener(com.gcroyalatomics.ntmgt.compat.SharedTools::onUse);
@@ -30,6 +31,8 @@ public final class NtmGt {
                     com.gcroyalatomics.ntmgt.compat.GtNtmMats.recolor();
                 }));
         if (net.neoforged.fml.loading.FMLEnvironment.dist.isClient()) {
+            modBus.addListener(com.gcroyalatomics.ntmgt.compat.ProspectorOres::blockColours);
+            modBus.addListener(com.gcroyalatomics.ntmgt.compat.ProspectorOres::itemColours);
             modBus.addListener((net.neoforged.fml.event.lifecycle.FMLClientSetupEvent e) ->
                     e.enqueueWork(() -> com.gcroyalatomics.ntmgt.arc.ArcAlloyPage.register()));
             net.neoforged.neoforge.common.NeoForge.EVENT_BUS.addListener(

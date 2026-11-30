@@ -95,7 +95,12 @@
   "indicators": [
     {
       "type": "gtceu:surface",
-      "block": "gtceu:ilmenite",
+      "block": {
+        "Name": "ntmgt:titanium_indicator",
+        "Properties": {
+          "facing": "down"
+        }
+      },
       "density": 0.2,
       "placement": "surface",
       "radius": 5

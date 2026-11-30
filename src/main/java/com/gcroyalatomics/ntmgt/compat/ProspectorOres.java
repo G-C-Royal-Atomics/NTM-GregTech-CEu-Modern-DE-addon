@@ -2,6 +2,7 @@ package com.gcroyalatomics.ntmgt.compat;
 
 import com.gcroyalatomics.ntmgt.NtmGt;
 import com.gcroyalatomics.ntmgt.NtmGtConfig;
+import com.gcroyalatomics.ntmgt.world.OreIndicatorBlock;
 import com.gregtechceu.gtceu.api.data.chemical.material.Material;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.core.registries.Registries;
@@ -9,6 +10,7 @@ import net.minecraft.resources.ResourceLocation;
 import net.minecraft.tags.TagKey;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.state.BlockState;
+import net.neoforged.neoforge.client.event.RegisterColorHandlersEvent;
 
 import java.util.Map;
 import java.util.Optional;
@@ -68,13 +70,32 @@ public final class ProspectorOres {
         ResourceLocation id = BuiltInRegistries.BLOCK.getKey(block);
         if (!id.getNamespace().equals("hbm")) return Optional.empty();
         for (String word : id.getPath().split("_")) {
-            Integer own = COLOURS.get(word);
-            if (own != null) return Optional.of(0xFF000000 | own);
-            String name = MATERIALS.get(word);
-            Material material = name == null ? null : MaterialNames.gt(name);
-            if (material != null) return Optional.of(bright(material.getMaterialRGB()));
+            Optional<Integer> colour = word(word);
+            if (colour.isPresent()) return colour;
         }
         return Optional.empty();
+    }
+
+    private static Optional<Integer> word(String word) {
+        Integer own = COLOURS.get(word);
+        if (own != null) return Optional.of(0xFF000000 | own);
+        String name = MATERIALS.get(word);
+        Material material = name == null ? null : MaterialNames.gt(name);
+        return material == null ? Optional.empty() : Optional.of(bright(material.getMaterialRGB()));
+    }
+
+    /** Surface rocks (world/OreIndicatorBlock) have the colours of the prospector. */
+    public static int rock(OreIndicatorBlock block) {
+        return word(block.ore()).orElse(-1);
+    }
+
+    public static void blockColours(RegisterColorHandlersEvent.Block event) {
+        OreIndicatorBlock.BLOCKS.values().forEach(b ->
+                event.register((state, level, pos, tint) -> rock(b.get()), b.get()));
+    }
+
+    public static void itemColours(RegisterColorHandlersEvent.Item event) {
+        OreIndicatorBlock.BLOCKS.values().forEach(b -> event.register((stack, tint) -> rock(b.get()), b.get()));
     }
 
     private static int bright(int rgb) {

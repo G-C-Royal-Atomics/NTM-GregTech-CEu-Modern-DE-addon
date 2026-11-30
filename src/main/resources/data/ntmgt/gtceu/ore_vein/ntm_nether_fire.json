@@ -95,7 +95,12 @@
   "indicators": [
     {
       "type": "gtceu:surface",
-      "block": "gtceu:sulfur",
+      "block": {
+        "Name": "ntmgt:phosphorus_indicator",
+        "Properties": {
+          "facing": "down"
+        }
+      },
       "density": 0.2,
       "placement": "above",
       "radius": 5

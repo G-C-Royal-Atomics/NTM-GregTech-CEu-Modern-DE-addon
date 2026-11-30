@@ -2,6 +2,7 @@ package com.gcroyalatomics.ntmgt.dev;
 
 import com.gcroyalatomics.ntmgt.NtmGtConfig;
 import com.gcroyalatomics.ntmgt.compat.OreVeins;
+import com.gcroyalatomics.ntmgt.world.OreIndicatorBlock;
 import com.gregtechceu.gtceu.api.data.worldgen.GTOreDefinition;
 import com.gregtechceu.gtceu.api.data.worldgen.ores.OreBlockPlacer;
 import com.gregtechceu.gtceu.api.registry.GTRegistries;
@@ -61,6 +62,7 @@ final class OreVeinStand {
                 }
             check.check(own == 41 && not.isEmpty(), "ore textures of the addon over NTM's: " + own + ", hidden " + not);
         }, 5);
+        steps.step("rocks: client", () -> rocks(check), 5);
         steps.step("veins: client", () -> client(check), 5);
         steps.step("veins: features", () -> server.get().submit(() -> features(check, server.get())).join(), 5);
         steps.step("veins: switch", () -> server.get().submit(() -> off(check, server.get())).join(), 5);
@@ -148,6 +150,41 @@ final class OreVeinStand {
         return into;
     }
 
+    private static void rocks(Check check) {
+        var mc = Minecraft.getInstance();
+        for (var e : OreIndicatorBlock.BLOCKS.entrySet()) {
+            var state = e.getValue().get().defaultBlockState();
+            boolean model = true;
+            for (var f : net.minecraft.core.Direction.values())
+                model &= mc.getBlockRenderer().getBlockModel(state.setValue(OreIndicatorBlock.FACING, f))
+                        != mc.getModelManager().getMissingModel();
+            int colour = mc.getBlockColors().getColor(state, null, null, 1);
+            String name = e.getValue().get().getName().getString();
+            check.check(model && colour != -1 && !name.startsWith("block."), "surface rock " + name + ", model " + model
+                    + ", colour " + Integer.toHexString(colour));
+        }
+    }
+
+    /** Our surface rocks generated in the scanned chunks: on a click each finds its vein; what it drops. */
+    private static void foundRocks(Check check, ServerLevel level, int cx, int cz, Map<String, Integer> veins) {
+        Map<String, Integer> found = new TreeMap<>(), marked = new TreeMap<>();
+        Map<String, String> drops = new TreeMap<>();
+        BlockPos.MutableBlockPos p = new BlockPos.MutableBlockPos();
+        for (int x = (cx - R) * 16; x < (cx + R + 1) * 16; x++) for (int z = (cz - R) * 16; z < (cz + R + 1) * 16; z++)
+            for (int y = level.getMinBuildHeight(); y < level.getMaxBuildHeight(); y++) {
+                var state = level.getBlockState(p.set(x, y, z));
+                if (!(state.getBlock() instanceof OreIndicatorBlock rock)) continue;
+                String name = BuiltInRegistries.BLOCK.getKey(rock).getPath();
+                found.merge(name, 1, Integer::sum);
+                if (!rock.veins(level, p.immutable()).isEmpty()) marked.merge(name, 1, Integer::sum);
+                drops.computeIfAbsent(name, k -> net.minecraft.world.level.block.Block.getDrops(state, level, p.immutable(), null).toString());
+            }
+        // The rock of a vein lies within 5 blocks of its middle, so the click finds it; veins by the area's edge may not count.
+        boolean all = found.entrySet().stream().allMatch(e -> marked.getOrDefault(e.getKey(), 0) * 10 >= e.getValue() * 9);
+        check.check(!found.isEmpty() && all && drops.values().stream().noneMatch(d -> d.equals("[]") || d.contains("air")),
+                level.dimension().location() + " surface rocks " + found + ", mark a vein " + marked + ", drop " + drops + ", veins " + veins);
+    }
+
     private static Void scan(Check check, MinecraftServer server, ResourceKey<Level> dim) {
         ServerLevel level = server.getLevel(dim);
         int cx = 150, cz = 150;
@@ -167,6 +204,7 @@ final class OreVeinStand {
             all++;
             if (id.startsWith("ntmgt")) found.merge(id, 1, Integer::sum);
         }
+        foundRocks(check, level, cx, cz, found);
         // Ores no NTM vein has as a block: none may be left. The others: only where a vein is, not in every chunk.
         Set<String> gone = dim == Level.OVERWORLD ? Set.of("hbm:ore_lead", "hbm:ore_lead_deepslate", "hbm:ore_aluminium",
                 "hbm:ore_thorium", "hbm:ore_thorium_deepslate", "hbm:ore_beryllium", "hbm:ore_beryllium_deepslate",

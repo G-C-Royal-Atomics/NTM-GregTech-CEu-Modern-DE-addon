@@ -1,0 +1,4 @@
+{
+  "parent": "gtceu:block/surface_rock",
+  "render_type": "minecraft:cutout_mipped"
+}

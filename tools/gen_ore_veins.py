@@ -6,7 +6,7 @@ Usage: tools/gen_ore_veins.py   (no arguments, overwrites its files)
 
 A vein's ores: "hbm:x" is NTM's block (stone or netherrack; with its deepslate twin where it has one), "gtceu:x" is a GT
 material, placed as GT's own ore. Metals GT has an ore for stay GT ores: they drop NTM's raw ore (material_links.tsv).
-Every vein has one GT material: GT's surface rocks, maps and prospectors find a vein by its materials (JourneyMap's and
+Every vein has one GT material: GT's maps and prospectors find a vein by its materials (JourneyMap's and
 Xaero's renderers fail on a vein without any).
 """
 import json, os, shutil
@@ -20,13 +20,13 @@ WORLDS = {  # layer -> (dimension, biomes, surface rock placement)
 }
 # name: (layer, weight, (y min, y max), (size min, max), density, surface rock, [(ore, weight, min, max)], en, ru)
 VEINS = {
-    "ntm_titanium": ("stone", 80, (5, 60), (32, 40), .25, "ilmenite",
+    "ntm_titanium": ("stone", 80, (5, 60), (32, 40), .25, "ntmgt:titanium",
         [("hbm:ore_titanium", 4, 2, 4), ("gtceu:ilmenite", 1, 1, 1), ("hbm:cluster_titanium", 1, 1, 1)],
         "Titanium (NTM)", "Титановая жила (NTM)"),
     "ntm_aluminium": ("stone", 60, (10, 80), (32, 40), .25, "aluminium",
         [("gtceu:aluminium", 4, 2, 4), ("gtceu:bauxite", 2, 1, 1), ("hbm:cluster_aluminium", 1, 1, 1)],
         "Aluminium (NTM)", "Алюминиевая жила (NTM)"),
-    "ntm_lignite": ("stone", 60, (20, 90), (38, 44), .25, "coal",
+    "ntm_lignite": ("stone", 60, (20, 90), (38, 44), .25, "ntmgt:lignite",
         [("hbm:ore_lignite", 4, 2, 4), ("gtceu:coal", 1, 1, 1)],
         "Lignite (NTM)", "Лигнитовая жила (NTM)"),
     # Was sulfur and niter together; the name stays for GT's saved vein maps, which do not load without it.
@@ -36,29 +36,29 @@ VEINS = {
     "ntm_niter": ("stone", 60, (5, 60), (32, 40), .2, "saltpeter",
         [("hbm:ore_niter", 4, 2, 4), ("gtceu:saltpeter", 1, 1, 1)],
         "Niter (NTM)", "Селитряная жила (NTM)"),
-    "ntm_fluorite": ("stone", 50, (5, 60), (32, 40), .2, "beryllium",
+    "ntm_fluorite": ("stone", 50, (5, 60), (32, 40), .2, "ntmgt:fluorite",
         [("hbm:ore_fluorite", 3, 2, 4), ("gtceu:beryllium", 2, 1, 2)],
         "Fluorite and Beryllium (NTM)", "Жила флюорита и бериллия (NTM)"),
-    "ntm_uranium": ("deepslate", 40, (-55, -10), (32, 40), .25, "thorium",
+    "ntm_uranium": ("deepslate", 40, (-55, -10), (32, 40), .25, "ntmgt:uranium",
         [("hbm:ore_uranium", 3, 2, 4), ("gtceu:thorium", 2, 1, 2)],
         "Uranium and Thorium (NTM)", "Урано-ториевая жила (NTM)"),
-    "ntm_tungsten": ("deepslate", 40, (-55, -5), (32, 40), .25, "scheelite",
+    "ntm_tungsten": ("deepslate", 40, (-55, -5), (32, 40), .25, "ntmgt:tungsten",
         [("hbm:ore_tungsten", 4, 2, 4), ("gtceu:scheelite", 1, 1, 1)],
         "Tungsten (NTM)", "Вольфрамовая жила (NTM)"),
-    "ntm_rare_earth": ("deepslate", 30, (-55, -10), (32, 40), .2, "tantalite",
+    "ntm_rare_earth": ("deepslate", 30, (-55, -10), (32, 40), .2, "ntmgt:rare_earth",
         [("hbm:ore_rare", 4, 2, 4), ("gtceu:tantalite", 1, 1, 1), ("hbm:ore_coltan", 1, 1, 1)],
         "Rare Earth and Coltan (NTM)", "Жила редких земель и колтана (NTM)"),
-    "ntm_nether_uranium": ("netherrack", 40, (10, 60), (32, 40), .25, "thorium",
+    "ntm_nether_uranium": ("netherrack", 40, (10, 60), (32, 40), .25, "ntmgt:uranium",
         [("hbm:ore_nether_uranium", 3, 2, 4), ("gtceu:thorium", 1, 1, 1)],
         "Nether Uranium (NTM)", "Урановая жила Незера (NTM)"),
-    "ntm_nether_tungsten": ("netherrack", 50, (30, 110), (32, 40), .25, "cobalt",
+    "ntm_nether_tungsten": ("netherrack", 50, (30, 110), (32, 40), .25, "ntmgt:tungsten",
         [("hbm:ore_nether_tungsten", 3, 2, 4), ("gtceu:cobalt", 1, 1, 1), ("hbm:ore_nether_cobalt", 1, 1, 1)],
         "Nether Tungsten and Cobalt (NTM)", "Вольфрамо-кобальтовая жила Незера (NTM)"),
-    "ntm_nether_fire": ("netherrack", 70, (20, 110), (38, 44), .25, "sulfur",
+    "ntm_nether_fire": ("netherrack", 70, (20, 110), (38, 44), .25, "ntmgt:phosphorus",
         [("hbm:ore_nether_fire", 3, 2, 3), ("hbm:ore_nether_coal", 3, 2, 3), ("hbm:ore_nether_sulfur", 2, 1, 2),
          ("gtceu:sulfur", 1, 1, 1)],
         "Phosphorus and Infernal Coal (NTM)", "Жила фосфора и адского угля (NTM)"),
-    "ntm_tikite": ("endstone", 40, (15, 60), (32, 40), .25, "cobalt",
+    "ntm_tikite": ("endstone", 40, (15, 60), (32, 40), .25, "ntmgt:trixite",
         [("hbm:ore_tikite", 4, 2, 4), ("gtceu:cobalt", 1, 1, 1)],
         "Trixite (NTM)", "Трикситовая жила (NTM)"),
 }
@@ -111,7 +111,8 @@ for name, (layer, weight, ys, size, density, rock, ores, _, _) in VEINS.items():
         "height_range": {"height": uniform({"absolute": ys[0]}, {"absolute": ys[1]})},
         "generator": {"type": "gtceu:layer", "layer_patterns": [[
             {"targets": [target(o, layer)], "weight": w, "min_size": lo, "max_size": hi} for o, w, lo, hi in ores]]},
-        "indicators": [{"type": "gtceu:surface", "block": "gtceu:" + rock, "density": 0.2, "placement": placement,
+        "indicators": [{"type": "gtceu:surface", "block": {"Name": rock + "_indicator", "Properties": {"facing": "down"}}
+                        if rock.startswith("ntmgt:") else "gtceu:" + rock, "density": 0.2, "placement": placement,
                         "radius": 5}],
     })
 for world, features in SCATTERED.items():
@@ -119,6 +120,32 @@ for world, features in SCATTERED.items():
         "neoforge:conditions": [{"type": "ntmgt:ore_veins"}],
         "type": "neoforge:remove_features", "biomes": f"#minecraft:is_{world}",
         "features": ["hbm:" + f for f in features], "steps": "underground_ores"})
+# Our surface rocks (world/OreIndicatorBlock): drop (item, min, max), names. Model and texture are GT's.
+ROCKS = {
+    "titanium": ("gtceu:tiny_titanium_dust", 3, 5, "Titanium Surface Rock", "Титановый камушек"),
+    "tungsten": ("gtceu:tiny_tungsten_dust", 3, 5, "Tungsten Surface Rock", "Вольфрамовый камушек"),
+    "uranium": ("hbm:nugget_uranium", 2, 4, "Uranium Surface Rock", "Урановый камушек"),
+    "fluorite": ("hbm:fluorite", 1, 1, "Fluorite Surface Rock", "Флюоритовый камушек"),
+    "rare_earth": ("gtceu:tiny_rare_earth_dust", 3, 5, "Rare Earth Surface Rock", "Редкоземельный камушек"),
+    "lignite": ("hbm:lignite", 1, 1, "Lignite Surface Rock", "Лигнитовый камушек"),
+    "phosphorus": ("hbm:powder_fire", 1, 1, "Phosphorus Surface Rock", "Фосфорный камушек"),
+    "trixite": ("hbm:powder_niobium_tiny", 2, 4, "Trixite Surface Rock", "Трикситовый камушек"),
+}
+ROT = {"down": {}, "up": {"x": 180}, "north": {"y": 90}, "south": {"y": 270}, "west": {"x": 270}, "east": {"x": 90}}
+for rock, (item, lo, hi, _, _) in ROCKS.items():
+    r, assets = rock + "_indicator", ROOT + "assets/ntmgt/"
+    write(f"{assets}blockstates/{r}.json", {"variants": {
+        f"facing={f}": {"model": "ntmgt:block/ore_indicator", **rot} for f, rot in ROT.items()}})
+    write(f"{assets}models/item/{r}.json", {"parent": "ntmgt:block/ore_indicator"})
+    write(f"{ROOT}data/ntmgt/loot_table/blocks/{r}.json", {"type": "minecraft:block", "pools": [{"rolls": 1, "entries": [
+        {"type": "minecraft:item", "name": item, "functions": [
+            {"function": "minecraft:set_count", "count": {"type": "minecraft:uniform", "min": lo, "max": hi}},
+            {"function": "minecraft:apply_bonus", "enchantment": "minecraft:fortune",
+             "formula": "minecraft:uniform_bonus_count", "parameters": {"bonusMultiplier": 1}},
+            {"function": "minecraft:explosion_decay"}]}]}]})
+write(ROOT + "assets/ntmgt/models/block/ore_indicator.json",
+      {"parent": "gtceu:block/surface_rock", "render_type": "minecraft:cutout_mipped"})
+
 # NTM's schist (stone_gneiss, a lens up to 9 thick round y 30): blots, the ores by about NTM's own shares, the rare ones up.
 SCHIST = {"copper": 28, "iron": 22, "uranium": 22, "gas": 18, "gold": 12, "lithium": 10, "rare": 10, "asbestos": 8}
 SCHIST_SIZE = {"rare": 0.5}  # radius against the others
@@ -138,5 +165,6 @@ write(data + "neoforge/biome_modifier/no_mixed_schist_ores.json", schist | {
 for i, lang in ((-2, "en_us"), (-1, "ru_ru")):
     path = f"{ROOT}assets/ntmgt/lang/{lang}.json"
     d = {k: v for k, v in json.load(open(path)).items() if "ore_vein." not in k}
+    d.update({f"block.ntmgt.{r}_indicator": v[i] for r, v in ROCKS.items()})
     d.update({"gtceu.jei.ore_vein." + n: v[i] for n, v in VEINS.items()})
     write(path, d)
