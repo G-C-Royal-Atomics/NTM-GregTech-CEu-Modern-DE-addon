@@ -1,0 +1,77 @@
+{
+  "biomes": "#minecraft:is_overworld",
+  "cluster_size": {
+    "type": "minecraft:uniform",
+    "min_inclusive": 38,
+    "max_inclusive": 44
+  },
+  "density": 0.25,
+  "weight": 60,
+  "dimension_filter": [
+    "minecraft:overworld"
+  ],
+  "discard_chance_on_air_exposure": 0.0,
+  "layer": "gtceu:stone",
+  "height_range": {
+    "height": {
+      "type": "minecraft:uniform",
+      "min_inclusive": {
+        "absolute": 20
+      },
+      "max_inclusive": {
+        "absolute": 90
+      }
+    }
+  },
+  "generator": {
+    "type": "gtceu:layer",
+    "layer_patterns": [
+      [
+        {
+          "targets": [
+            [
+              {
+                "state": {
+                  "Name": "hbm:ore_lignite"
+                },
+                "target": {
+                  "predicate_type": "minecraft:tag_match",
+                  "tag": "minecraft:stone_ore_replaceables"
+                }
+              },
+              {
+                "state": {
+                  "Name": "hbm:ore_lignite_deepslate"
+                },
+                "target": {
+                  "predicate_type": "minecraft:tag_match",
+                  "tag": "minecraft:deepslate_ore_replaceables"
+                }
+              }
+            ]
+          ],
+          "weight": 4,
+          "min_size": 2,
+          "max_size": 4
+        },
+        {
+          "targets": [
+            "gtceu:coal"
+          ],
+          "weight": 1,
+          "min_size": 1,
+          "max_size": 1
+        }
+      ]
+    ]
+  },
+  "indicators": [
+    {
+      "type": "gtceu:surface",
+      "block": "gtceu:coal",
+      "density": 0.2,
+      "placement": "surface",
+      "radius": 5
+    }
+  ]
+}

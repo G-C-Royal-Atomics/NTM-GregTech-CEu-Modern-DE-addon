@@ -21,6 +21,7 @@
     "hbm:ore_asbestos",
     "hbm:ore_cinnabar",
     "hbm:ore_rare",
+    "hbm:ore_lignite",
     "hbm:cluster_aluminium",
     "hbm:cluster_copper",
     "hbm:cluster_iron",

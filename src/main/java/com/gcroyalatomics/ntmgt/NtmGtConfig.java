@@ -110,13 +110,17 @@ public final class NtmGtConfig {
             .define("blastFurnace.steelFromGtIronOres", true);
     public static final ModConfigSpec.BooleanValue ORE_VEINS = C
             .comment("NTM's ores generate in GT ore veins, NTM's own scattered ores and clusters do not generate. NTM's",
-                    "schist, strata, caves, depth and bedrock deposits, oil, lignite, limestone, coltan and australium",
+                    "schist, strata, caves, depth and bedrock deposits, oil, limestone, coltan and australium",
                     "fields stay. Applied on world load, to new chunks only.")
             .define("worldgen.ntmOresInGtVeins", true);
     public static final ModConfigSpec.BooleanValue SCHIST_BLOTS = C
             .comment("The ores of NTM's graphitic schist lie in blots, one ore to a blot, and there is about twice as much",
                     "of them. Off: NTM's own small mixed deposits. Applied on world load, to new chunks only.")
             .define("worldgen.schistOreBlots", true);
+    public static final ModConfigSpec.BooleanValue PROSPECTOR_ORES = C
+            .comment("GT's prospectors show NTM's ores in their metals' colours instead of the stone's grey, and those they did",
+                    "not see (block tag ntmgt:prospector_ores).")
+            .define("prospector.ntmOres", true);
     public static final ModConfigSpec.BooleanValue SHARED_TOOLS = C
             .comment("GT screwdrivers and wrenches work on NTM's blocks as NTM's own (screwdriver: every block that takes",
                     "NTM's; wrench: pipe anchors), and NTM's screwdrivers and wrenches work on GT's machines, pipes and",

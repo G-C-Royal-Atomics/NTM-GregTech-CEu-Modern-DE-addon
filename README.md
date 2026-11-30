@@ -48,13 +48,16 @@ tags `ntmgt:iron_ores` (ore blocks) and `ntmgt:raw_iron_ores` (raw ores).
 
 ### Ores in GregTech veins
 
-NTM's ores generate in GT ore veins (11 of them, ids `ntmgt:ntm_*`); NTM's own scattered ores and clusters do not. Override
+NTM's ores generate in GT ore veins (12 of them, ids `ntmgt:ntm_*`); NTM's own scattered ores and clusters do not. Override
 a vein with `data/ntmgt/gtceu/ore_vein/<name>.json` in a datapack. Lead, cobalt, asbestos
-and cinnabar come from GT's own veins. NTM's schist, strata, caves, depth and bedrock deposits, oil, lignite, limestone
+and cinnabar come from GT's own veins. NTM's schist, strata, caves, depth and bedrock deposits, oil, limestone
 and the coltan and australium fields stay. `worldgen.ntmOresInGtVeins` in the common config switches it, new chunks only.
 
 The ores of NTM's graphitic schist lie in blots, one ore to a blot, about twice as much as before: feature
 `ntmgt:schist_blots` (type `ntmgt:ore_blots`, ores and sizes in its JSON), `worldgen.schistOreBlots` in the config.
+
+GT's prospectors show NTM's ores in their own colours (`prospector.ntmOres`); more blocks for them to see go into the
+block tag `ntmgt:prospector_ores`.
 
 ### Arc furnace alloys
 
@@ -100,3 +103,7 @@ sets the template's id, by default it is the file name. The mod ships no templat
 ## License
 
 GPL-3.0-or-later, see `LICENSE`.
+
+Not GPL: the ore textures in `src/main/resources/assets/hbm/textures/block` by NuclearGrandFather, property of
+NuclearGrandFather and SecretAgent12 ([NTM: DE pull request 52](https://github.com/SecretAgent12/NTM-Decentralized-Edition/pull/52)),
+under the NTM: DE assets license: they replace NTM: DE's own and need NTM: DE installed.

@@ -1,0 +1,10 @@
+{
+  "values": [
+    "hbm:ore_tikite",
+    "hbm:ore_nether_fire",
+    "hbm:ore_nether_coal",
+    "hbm:ore_nether_smoldering",
+    "hbm:ore_gneiss_gas",
+    "hbm:ore_alexandrite"
+  ]
+}

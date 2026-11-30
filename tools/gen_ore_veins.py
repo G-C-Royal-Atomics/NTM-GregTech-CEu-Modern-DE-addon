@@ -13,7 +13,7 @@ import json, os, shutil
 
 ROOT = "src/main/resources/"
 DEEPSLATE = {"ore_titanium", "ore_tungsten", "ore_uranium", "ore_sulfur", "ore_niter", "ore_fluorite", "ore_rare",
-             "ore_coltan"}
+             "ore_coltan", "ore_lignite"}
 WORLDS = {  # layer -> (dimension, biomes, surface rock placement)
     "stone": ("overworld", "is_overworld", "surface"), "deepslate": ("overworld", "is_overworld", "surface"),
     "netherrack": ("the_nether", "is_nether", "above"), "endstone": ("the_end", "is_end", "above"),
@@ -26,6 +26,9 @@ VEINS = {
     "ntm_aluminium": ("stone", 60, (10, 80), (32, 40), .25, "aluminium",
         [("gtceu:aluminium", 4, 2, 4), ("gtceu:bauxite", 2, 1, 1), ("hbm:cluster_aluminium", 1, 1, 1)],
         "Aluminium (NTM)", "Алюминиевая жила (NTM)"),
+    "ntm_lignite": ("stone", 60, (20, 90), (38, 44), .25, "coal",
+        [("hbm:ore_lignite", 4, 2, 4), ("gtceu:coal", 1, 1, 1)],
+        "Lignite (NTM)", "Лигнитовая жила (NTM)"),
     "ntm_sulfur_niter": ("stone", 50, (5, 60), (32, 40), .2, "sulfur",
         [("hbm:ore_sulfur", 3, 2, 3), ("hbm:ore_niter", 3, 2, 3), ("gtceu:sulfur", 1, 1, 1)],
         "Sulfur and Niter (NTM)", "Жила серы и селитры (NTM)"),
@@ -56,11 +59,11 @@ VEINS = {
         "Trixite (NTM)", "Трикситовая жила (NTM)"),
 }
 # NTM's scattered ores now in veins (ours or GT's own): galena gives lead, nickel cobalt, garnet tin asbestos, redstone
-# cinnabar. Not here: coltan and australium (their own places), lignite, limestone, depth deposits, gneiss, strata,
+# cinnabar. Not here: coltan and australium (their own places), limestone, depth deposits, gneiss, strata,
 # caves, bedrock ores, oil, alexandrite, nether plutonium (NTM's own switch).
 SCATTERED = {
     "overworld": ["ore_" + x for x in ("uranium titanium tungsten thorium beryllium lead aluminium cobalt sulfur niter "
-                  "fluorite asbestos cinnabar rare").split()]
+                  "fluorite asbestos cinnabar rare lignite").split()]
                  + ["cluster_" + x for x in "aluminium copper iron titanium".split()],
     "nether": ["ore_nether_" + x for x in "coal cobalt fire sulfur tungsten uranium".split()],
     "end": ["ore_end_tikite"],

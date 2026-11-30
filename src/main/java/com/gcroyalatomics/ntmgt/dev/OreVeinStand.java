@@ -38,11 +38,11 @@ final class OreVeinStand {
 
     private static final Set<String> OFF_OVERWORLD = Set.of("ore_uranium", "ore_titanium", "ore_tungsten", "ore_thorium",
             "ore_beryllium", "ore_lead", "ore_aluminium", "ore_cobalt", "ore_sulfur", "ore_niter", "ore_fluorite",
-            "ore_asbestos", "ore_cinnabar", "ore_rare", "cluster_aluminium", "cluster_copper", "cluster_iron",
+            "ore_asbestos", "ore_cinnabar", "ore_rare", "ore_lignite", "cluster_aluminium", "cluster_copper", "cluster_iron",
             "cluster_titanium");
     private static final Set<String> OFF_NETHER = Set.of("ore_nether_coal", "ore_nether_cobalt", "ore_nether_fire",
             "ore_nether_sulfur", "ore_nether_tungsten", "ore_nether_uranium");
-    private static final Set<String> KEPT_OVERWORLD = Set.of("ore_lignite", "ore_limestone",
+    private static final Set<String> KEPT_OVERWORLD = Set.of("ore_limestone",
             "stratum_gneiss", "deposit_borax", "deposit_zirconium", "deposit_coltan", "ore_australium",
             "bedrock_ore_overworld", "ore_alexandrite");
     private static final int R = 8; // scanned area, chunks
@@ -50,6 +50,17 @@ final class OreVeinStand {
     private OreVeinStand() {}
 
     static void add(Steps steps, Check check, Supplier<MinecraftServer> server) {
+        steps.step("ore textures", () -> {
+            var resources = Minecraft.getInstance().getResourceManager();
+            int own = 0;
+            Set<String> not = new TreeSet<>();
+            for (var e : resources.listResources("textures/block", id -> id.getNamespace().equals("hbm")).entrySet())
+                if (resources.getResourceStack(e.getKey()).stream().anyMatch(r -> r.sourcePackId().contains("ntmgt"))) {
+                    if (e.getValue().sourcePackId().contains("ntmgt")) own++;
+                    else not.add(e.getKey().getPath());
+                }
+            check.check(own == 41 && not.isEmpty(), "ore textures of the addon over NTM's: " + own + ", hidden " + not);
+        }, 5);
         steps.step("veins: client", () -> client(check), 5);
         steps.step("veins: features", () -> server.get().submit(() -> features(check, server.get())).join(), 5);
         steps.step("veins: switch", () -> server.get().submit(() -> off(check, server.get())).join(), 5);
@@ -68,7 +79,7 @@ final class OreVeinStand {
     /** The client got the veins from the server; what JEI's vein page and the map layers ask of them. */
     private static void client(Check check) {
         var veins = ours(Minecraft.getInstance().level.registryAccess().lookupOrThrow(GTRegistries.Keys.ORE_VEIN));
-        check.check(veins.size() == 11, "client has the NTM ore veins: " + veins.size());
+        check.check(veins.size() == 12, "client has the NTM ore veins: " + veins.size());
         for (var h : veins) {
             GTOreDefinition vein = h.value();
             String key = OreVeinRecipeWidget.getOreName(vein);
@@ -165,7 +176,7 @@ final class OreVeinStand {
         left.retainAll(blocks.keySet());
         Set<String> everywhere = new TreeSet<>();
         for (var e : inChunks.entrySet())
-            if (e.getKey().startsWith("hbm:ore_") && !e.getKey().contains("lignite") && e.getValue() > chunks * 0.6)
+            if (e.getKey().startsWith("hbm:ore_") && e.getValue() > chunks * 0.6)
                 everywhere.add(e.getKey());
         check.check(left.isEmpty() && everywhere.isEmpty() && all > 0, dim.location() + ", " + chunks + " new chunks, " + all
                 + " veins, of them NTM's " + found + "; scattered left " + left + " " + everywhere);
@@ -242,6 +253,37 @@ final class OreVeinStand {
         return null;
     }
 
+    /** GT's prospector on the vein just placed: every NTM ore of it is found, in its own colour, not the stone's grey. */
+    private static void prospect(Check check, ServerLevel level, GTOreDefinition vein, String name, Set<BlockPos> where) {
+        var mode = com.gregtechceu.gtceu.api.item.component.prospector.ProspectorMode.ORE;
+        Map<String, String> colours = new TreeMap<>();
+        Set<com.gregtechceu.gtceu.api.data.chemical.material.Material> materials = new java.util.HashSet<>();
+        boolean grey = false;
+        for (var pos : where.stream().map(net.minecraft.world.level.ChunkPos::new).distinct().toList()) {
+            var storage = new com.gregtechceu.gtceu.api.item.component.prospector.ProspectingUpdatePacket<>(pos.x, pos.z, mode).data;
+            mode.scan(storage, level.getChunk(pos.x, pos.z));
+            for (var row : storage) for (var cell : row) for (var item : cell) {
+                if (item.left().isPresent()) materials.add(item.left().get());
+                // A vanilla or GT block without a material is not ours to colour.
+                if (item.right().isEmpty() || colours.containsKey(mode.getUniqueId(item))
+                        || !mode.getUniqueId(item).startsWith("hbm:")) continue;
+                int c = mode.getItemColor(item), r = c >> 16 & 255, g = c >> 8 & 255, b = c & 255;
+                colours.put(mode.getUniqueId(item), Integer.toHexString(c));
+                grey |= Math.max(r, Math.max(g, b)) < 140 || c == (0xFF000000 | item.right().get().getBlock().defaultMapColor().col);
+            }
+        }
+        Set<String> missing = new TreeSet<>();
+        vein.veinGenerator().getAllEntries().forEach(e -> e.vein().ifLeft(state -> {
+            String id = BuiltInRegistries.BLOCK.getKey(state.getBlock()).toString().replace("_deepslate", "");
+            // Sulfur, niter, cobalt: GT knows NTM's block by c:ores and lists it as its own material, coloured.
+            var known = com.gregtechceu.gtceu.api.data.chemical.ChemicalHelper.getMaterialEntry(state.getBlock());
+            if (!colours.containsKey(id) && (known == null || !materials.contains(known.material()))) missing.add(id);
+        }));
+        boolean twins = colours.keySet().stream().anyMatch(id -> id.endsWith("_deepslate"));
+        check.check(missing.isEmpty() && !grey && !twins, "prospector on " + name + ": " + colours
+                + (missing.isEmpty() ? "" : ", NOT SEEN " + missing) + (grey ? ", GREY" : "") + (twins ? ", TWINS" : ""));
+    }
+
     /** Every vein's own generator and placers on real terrain: all its ores come out, in the right stone. */
     private static Void place(Check check, MinecraftServer server) {
         int n = 0;
@@ -251,9 +293,15 @@ final class OreVeinStand {
             boolean end = level.dimension() == Level.END;
             int y = end ? 50 : level.dimension() == Level.NETHER ? 40 : h.key().location().getPath().matches(".*(uranium|tungsten|rare_earth)") ? -32 : 28;
             BlockPos origin = end ? new BlockPos(20, y, 20) : new BlockPos(3200 + 80 * n, y, 3200);
-            for (int x = -2; x <= 2; x++)
-                for (int z = -2; z <= 2; z++) level.getChunk((origin.getX() >> 4) + x, (origin.getZ() >> 4) + z);
-            Map<BlockPos, OreBlockPlacer> placers = vein.veinGenerator().generate(level, RandomSource.create(7 + n), vein, origin);
+            Map<BlockPos, OreBlockPlacer> placers;
+            int tries = 0;
+            do { // in the Nether: a place of netherrack, not a lava sea or a soul sand valley
+                if (tries > 0) origin = origin.offset(0, 0, 80);
+                for (int x = -2; x <= 2; x++)
+                    for (int z = -2; z <= 2; z++) level.getChunk((origin.getX() >> 4) + x, (origin.getZ() >> 4) + z);
+                placers = vein.veinGenerator().generate(level, RandomSource.create(7 + n), vein, origin);
+            } while (level.dimension() == Level.NETHER && ++tries < 12 && placers.keySet().stream()
+                    .filter(p -> level.getBlockState(p).is(net.minecraft.world.level.block.Blocks.NETHERRACK)).count() < placers.size() / 2);
             Map<String, Integer> before = new TreeMap<>(), after = new TreeMap<>();
             placers.keySet().forEach(p -> before.merge(BuiltInRegistries.BLOCK.getKey(level.getBlockState(p).getBlock()).toString(), 1, Integer::sum));
             try (BulkSectionAccess access = new BulkSectionAccess(level)) {
@@ -281,6 +329,7 @@ final class OreVeinStand {
                     || id.endsWith("_deepslate") && placed.containsKey(id.substring(0, id.length() - 10))));
             check.check(missing.isEmpty(), "vein placed: " + h.key().location() + " at " + origin.toShortString() + " " + placed
                     + (missing.isEmpty() ? "" : ", MISSING " + missing));
+            prospect(check, level, vein, h.key().location().getPath(), placers.keySet());
             n++;
         }
         return null;
