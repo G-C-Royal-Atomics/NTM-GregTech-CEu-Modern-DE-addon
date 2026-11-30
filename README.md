@@ -48,7 +48,7 @@ tags `ntmgt:iron_ores` (ore blocks) and `ntmgt:raw_iron_ores` (raw ores).
 
 ### Ores in GregTech veins
 
-NTM's ores generate in GT ore veins (12 of them, ids `ntmgt:ntm_*`); NTM's own scattered ores and clusters do not. Override
+NTM's ores generate in GT ore veins (13 of them, ids `ntmgt:ntm_*`); NTM's own scattered ores and clusters do not. Override
 a vein with `data/ntmgt/gtceu/ore_vein/<name>.json` in a datapack. Lead, cobalt, asbestos
 and cinnabar come from GT's own veins. NTM's schist, strata, caves, depth and bedrock deposits, oil, limestone
 and the coltan and australium fields stay. `worldgen.ntmOresInGtVeins` in the common config switches it, new chunks only.

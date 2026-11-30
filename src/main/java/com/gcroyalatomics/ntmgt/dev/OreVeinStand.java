@@ -79,7 +79,7 @@ final class OreVeinStand {
     /** The client got the veins from the server; what JEI's vein page and the map layers ask of them. */
     private static void client(Check check) {
         var veins = ours(Minecraft.getInstance().level.registryAccess().lookupOrThrow(GTRegistries.Keys.ORE_VEIN));
-        check.check(veins.size() == 12, "client has the NTM ore veins: " + veins.size());
+        check.check(veins.size() == 13, "client has the NTM ore veins: " + veins.size());
         for (var h : veins) {
             GTOreDefinition vein = h.value();
             String key = OreVeinRecipeWidget.getOreName(vein);
