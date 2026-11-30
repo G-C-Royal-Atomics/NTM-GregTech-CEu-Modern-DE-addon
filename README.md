@@ -60,7 +60,8 @@ Veins of ores GT has no surface rock for have the addon's own (`ntmgt:*_indicato
 the map.
 
 GT's prospectors show NTM's ores in their own colours (`prospector.ntmOres`); more blocks for them to see go into the
-block tag `ntmgt:prospector_ores`.
+block tag `ntmgt:prospector_ores`. NTM's strata (bauxite, hematite, malachite, ..., block tag
+`ntmgt:prospector_strata`) have a mode and a tab of their own there, so as not to cover the ores.
 
 ### Arc furnace alloys
 

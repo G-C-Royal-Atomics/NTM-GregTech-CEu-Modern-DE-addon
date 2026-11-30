@@ -47,5 +47,6 @@
   "gtceu.jei.ore_vein.ntm_nether_uranium": "Урановая жила Незера (NTM)",
   "gtceu.jei.ore_vein.ntm_nether_tungsten": "Вольфрамо-кобальтовая жила Незера (NTM)",
   "gtceu.jei.ore_vein.ntm_nether_fire": "Жила фосфора и адского угля (NTM)",
-  "gtceu.jei.ore_vein.ntm_tikite": "Трикситовая жила (NTM)"
+  "gtceu.jei.ore_vein.ntm_tikite": "Трикситовая жила (NTM)",
+  "behavior.prospector.mode.ntmgt_strata": "§6Режим разведки пластов NTM"
 }

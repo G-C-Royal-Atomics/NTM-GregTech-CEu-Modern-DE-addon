@@ -150,6 +150,78 @@ final class OreVeinStand {
         return into;
     }
 
+    /** The prospector in the hand by a real right click; the tabs of its window; what each mode lists. */
+    static void prospector(Steps steps, Check check, Supplier<MinecraftServer> server,
+                           java.util.function.Consumer<net.minecraft.world.item.ItemStack> hold, java.util.function.Consumer<String> shot) {
+        steps.step("prospector: blocks", () -> server.get().submit(() -> {
+            BlockPos at = server.get().getPlayerList().getPlayers().getFirst().blockPosition().atY(100);
+            server.get().overworld().setBlockAndUpdate(at, block("hbm:stone_resource_limestone").defaultBlockState());
+            server.get().overworld().setBlockAndUpdate(at.offset(2, 0, 2), block("hbm:ore_tungsten").defaultBlockState());
+        }).join(), 5);
+        steps.step("prospector: hold", () -> {
+            var stack = new net.minecraft.world.item.ItemStack(
+                    BuiltInRegistries.ITEM.get(net.minecraft.resources.ResourceLocation.parse("gtceu:prospector.luv")));
+            var battery = com.gregtechceu.gtceu.api.capability.GTCapabilityHelper.getElectricItem(stack);
+            battery.charge(battery.getMaxCharge(), Integer.MAX_VALUE, true, false);
+            hold.accept(stack);
+        }, 10);
+        steps.step("prospector: use", () -> {
+            var mc = Minecraft.getInstance();
+            mc.gameMode.useItem(mc.player, net.minecraft.world.InteractionHand.MAIN_HAND);
+        }, 200);
+        steps.step("prospector: ores", () -> mode(check, "ores", "hbm:ore_tungsten", "hbm:stone_resource_limestone"), 2);
+        steps.step("prospector: ores shot", () -> shot.accept("prospector-ores"), 5);
+        steps.step("prospector: strata tab", () -> tab(check, "ntmgt_strata"), 200);
+        steps.step("prospector: strata", () -> mode(check, "strata", "hbm:stone_resource_limestone", "hbm:ore_tungsten"), 2);
+        steps.step("prospector: strata shot", () -> shot.accept("prospector-strata"), 5);
+        steps.step("prospector: ores tab", () -> tab(check, "ntmgt_ores"), 200);
+        steps.step("prospector: ores again", () -> mode(check, "ores", "hbm:ore_tungsten", "hbm:stone_resource_limestone"), 2);
+        steps.step("prospector: close", () -> Minecraft.getInstance().player.closeContainer(), 10);
+        steps.step("prospector: empty hand", () -> hold.accept(net.minecraft.world.item.ItemStack.EMPTY), 5);
+    }
+
+    private static net.minecraft.world.level.block.Block block(String id) {
+        return BuiltInRegistries.BLOCK.get(net.minecraft.resources.ResourceLocation.parse(id));
+    }
+
+    private static brachy.modularui.screen.ModularPanel<?> panel() {
+        return Minecraft.getInstance().screen instanceof brachy.modularui.api.IMuiScreen s ? s.screen().getMainPanel() : null;
+    }
+
+    private static com.gregtechceu.gtceu.common.mui.widgets.prospector.ProspectorMapHandler<?> map(brachy.modularui.api.widget.IWidget w) {
+        if (w instanceof com.gregtechceu.gtceu.common.mui.widgets.prospector.ProspectorMapHandler<?> m) return m;
+        for (var child : w.getChildren()) {
+            var m = map(child);
+            if (m != null) return m;
+        }
+        return null;
+    }
+
+    private static void tab(Check check, String name) {
+        var button = panel() == null ? null : brachy.modularui.widget.WidgetTree.findFirstWithNameNullable(panel(), name);
+        check.check(button instanceof brachy.modularui.widgets.ButtonWidget<?>, "prospector tab " + name + ": " + button);
+        if (button instanceof brachy.modularui.widgets.ButtonWidget<?> b) b.onMousePressed(0);
+    }
+
+    private static void mode(Check check, String name, String in, String out) {
+        var map = panel() == null ? null : map(panel());
+        if (map == null) {
+            check.check(false, "prospector " + name + ": no map, screen " + Minecraft.getInstance().screen);
+            return;
+        }
+        Set<String> items;
+        try {
+            var f = map.getClass().getDeclaredField("items");
+            f.setAccessible(true);
+            items = new TreeSet<>(((Map<String, ?>) f.get(map)).keySet());
+        } catch (ReflectiveOperationException e) {
+            throw new RuntimeException(e);
+        }
+        check.check(items.contains(in) && !items.contains(out), "prospector " + name + " (" + map.getMode().unlocalizedName + "): "
+                + items.size() + " kinds " + (items.size() > 14 ? "" : items) + (items.contains(in) ? "" : ", NO " + in)
+                + (items.contains(out) ? ", HAS " + out : ""));
+    }
+
     private static void rocks(Check check) {
         var mc = Minecraft.getInstance();
         for (var e : OreIndicatorBlock.BLOCKS.entrySet()) {
@@ -318,7 +390,8 @@ final class OreVeinStand {
             if (!colours.containsKey(id) && (known == null || !materials.contains(known.material()))) missing.add(id);
         }));
         boolean twins = colours.keySet().stream().anyMatch(id -> id.endsWith("_deepslate"));
-        check.check(missing.isEmpty() && !grey && !twins, "prospector on " + name + ": " + colours
+        boolean strata = colours.keySet().stream().anyMatch(id -> id.startsWith("hbm:stone_resource"));
+        check.check(missing.isEmpty() && !grey && !twins && !strata, "prospector on " + name + ": " + colours
                 + (missing.isEmpty() ? "" : ", NOT SEEN " + missing) + (grey ? ", GREY" : "") + (twins ? ", TWINS" : ""));
     }
 

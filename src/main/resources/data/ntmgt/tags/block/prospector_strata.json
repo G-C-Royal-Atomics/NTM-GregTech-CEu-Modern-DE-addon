@@ -1,0 +1,10 @@
+{
+  "values": [
+    "hbm:stone_resource_bauxite",
+    "hbm:stone_resource_hematite",
+    "hbm:stone_resource_malachite",
+    "hbm:stone_resource_limestone",
+    "hbm:stone_resource_sulfur",
+    "hbm:stone_resource_asbestos"
+  ]
+}

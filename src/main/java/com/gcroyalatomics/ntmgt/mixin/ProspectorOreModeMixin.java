@@ -2,6 +2,7 @@ package com.gcroyalatomics.ntmgt.mixin;
 
 import com.gcroyalatomics.ntmgt.compat.ProspectorOres;
 import com.gregtechceu.gtceu.api.data.chemical.material.Material;
+import com.gregtechceu.gtceu.api.item.component.prospector.ProspectorMode;
 import com.llamalad7.mixinextras.injector.ModifyExpressionValue;
 import com.llamalad7.mixinextras.sugar.Local;
 import com.mojang.datafixers.util.Either;
@@ -23,7 +24,7 @@ public class ProspectorOreModeMixin {
     @ModifyExpressionValue(method = "scan([[[Lcom/mojang/datafixers/util/Either;Lnet/minecraft/world/level/chunk/LevelChunk;)V",
             at = @At(value = "INVOKE", target = "Lnet/minecraft/world/level/block/state/BlockState;is(Lnet/minecraft/tags/TagKey;)Z"))
     private boolean ntmgt$scanned(boolean ore, @Local BlockState state) {
-        return ore || ProspectorOres.scanned(state);
+        return ProspectorOres.scanned(((ProspectorMode<?>) (Object) this).unlocalizedName, ore, state);
     }
 
     @Inject(method = "getItemColor(Lcom/mojang/datafixers/util/Either;)I", at = @At("HEAD"), cancellable = true)

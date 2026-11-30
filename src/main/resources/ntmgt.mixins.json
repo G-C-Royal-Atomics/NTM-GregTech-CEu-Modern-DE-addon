@@ -22,6 +22,7 @@
     "NtmToolTypeMixin",
     "NtmTurbineSteamMixin",
     "ProspectorOreModeMixin",
+    "ProspectorScannerMixin",
     "QuantumChestMixin",
     "StrandCasterBlockMixin",
     "StrandCasterEntityMixin",

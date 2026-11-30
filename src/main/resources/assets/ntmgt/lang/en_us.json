@@ -47,5 +47,6 @@
   "gtceu.jei.ore_vein.ntm_nether_uranium": "Nether Uranium (NTM)",
   "gtceu.jei.ore_vein.ntm_nether_tungsten": "Nether Tungsten and Cobalt (NTM)",
   "gtceu.jei.ore_vein.ntm_nether_fire": "Phosphorus and Infernal Coal (NTM)",
-  "gtceu.jei.ore_vein.ntm_tikite": "Trixite (NTM)"
+  "gtceu.jei.ore_vein.ntm_tikite": "Trixite (NTM)",
+  "behavior.prospector.mode.ntmgt_strata": "§6NTM Strata Prospection Mode"
 }

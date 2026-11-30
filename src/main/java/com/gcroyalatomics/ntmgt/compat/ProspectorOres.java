@@ -4,6 +4,7 @@ import com.gcroyalatomics.ntmgt.NtmGt;
 import com.gcroyalatomics.ntmgt.NtmGtConfig;
 import com.gcroyalatomics.ntmgt.world.OreIndicatorBlock;
 import com.gregtechceu.gtceu.api.data.chemical.material.Material;
+import com.gregtechceu.gtceu.api.item.component.prospector.ProspectorMode;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.resources.ResourceLocation;
@@ -21,10 +22,14 @@ import java.util.concurrent.ConcurrentHashMap;
  * and were drawn in their map colour, the grey of the stone. The colour here is by the ore's name: that of the GT
  * material of the same metal, made brighter if dark, or one of our own. Ores NTM keeps out of c:ores, which is what GT
  * scans for, are in the block tag ntmgt:prospector_ores. A deepslate ore counts as its stone twin.
+ * NTM's strata (tag ntmgt:prospector_strata) have a mode of their own.
  */
 public final class ProspectorOres {
     private static final TagKey<Block> MORE =
             TagKey.create(Registries.BLOCK, ResourceLocation.fromNamespaceAndPath(NtmGt.MOD_ID, "prospector_ores"));
+    private static final TagKey<Block> STRATA =
+            TagKey.create(Registries.BLOCK, ResourceLocation.fromNamespaceAndPath(NtmGt.MOD_ID, "prospector_strata"));
+    private static final String STRATA_NAME = "behavior.prospector.mode.ntmgt_strata";
     /** A word of the block's name -> GT material whose colour to take. */
     private static final Map<String, String> MATERIALS = Map.ofEntries(Map.entry("aluminium", "aluminium"),
             Map.entry("beryllium", "beryllium"), Map.entry("lead", "lead"), Map.entry("cobalt", "cobalt"),
@@ -46,8 +51,31 @@ public final class ProspectorOres {
 
     private ProspectorOres() {}
 
-    public static boolean scanned(BlockState state) {
-        return NtmGtConfig.on(NtmGtConfig.PROSPECTOR_ORES) && state.is(MORE);
+    /** The mode of NTM's strata, beside GT's ore mode: bodies of stone that would cover the ores on one map. */
+    public static ProspectorMode<?> strata() {
+        return Strata.MODE;
+    }
+
+    /** Whether the mode of this name lists the block; ore: GT's own answer. */
+    public static boolean scanned(String mode, boolean ore, BlockState state) {
+        if (mode.equals(STRATA_NAME)) return state.is(STRATA);
+        if (!NtmGtConfig.on(NtmGtConfig.PROSPECTOR_ORES)) return ore;
+        return (ore || state.is(MORE)) && !state.is(STRATA);
+    }
+
+    /** GT's ore mode is an anonymous class; the strata mode is one more of it, told apart by its name. */
+    private static final class Strata {
+        private static final ProspectorMode<?> MODE;
+
+        static {
+            try {
+                var constructor = ProspectorMode.ORE.getClass().getDeclaredConstructor(String.class, int.class);
+                constructor.setAccessible(true);
+                MODE = (ProspectorMode<?>) constructor.newInstance(STRATA_NAME, ProspectorMode.ORE.cellSize);
+            } catch (ReflectiveOperationException e) {
+                throw new IllegalStateException("[ntmgt] GT's prospector ore mode has changed", e);
+            }
+        }
     }
 
     /** The state the prospector lists this one as: NTM's stone ore for its deepslate twin. */
