@@ -18,6 +18,8 @@ public final class NtmGt {
         com.hbm.inventory.recipes.ModRecipes.addon(com.gcroyalatomics.ntmgt.arc.ArcAlloyRecipes.INSTANCE);
         modBus.addListener(NtmGtMaterials::onPostMaterial);
         modBus.addListener(com.gcroyalatomics.ntmgt.compat.GtFluidLinks::onCreativeTab);
+        modBus.addListener(com.gcroyalatomics.ntmgt.compat.SharedTools::onComponents);
+        net.neoforged.neoforge.common.NeoForge.EVENT_BUS.addListener(com.gcroyalatomics.ntmgt.compat.SharedTools::onUse);
         modBus.addListener((net.neoforged.fml.event.lifecycle.FMLCommonSetupEvent e) ->
                 e.enqueueWork(() -> {
                     if (NtmGtConfig.on(NtmGtConfig.SHARED_FLUIDS)) com.gcroyalatomics.ntmgt.compat.GtFluidLinks.apply();

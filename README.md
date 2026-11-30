@@ -16,9 +16,9 @@ Three files in `config/`, every option commented inside:
 - `ntmgt-common.toml` — game rules: what GT items melt in NTM's crucible, hot ingots, slag for rubber and
   plastics, cable insulation, GT ores and their metal/stone amounts, GT molds in NTM's foundry, NTM ducts taking
   from GT only on the output side, NTM hazards on GT items, the arc furnace's melting, alloy templates and
-  electrode heat. Read while the game runs.
-- `ntmgt-client.toml` — tooltips (formulas, fluid lines, material ids), GT marks in the multi fluid identifier
-  and what JEI hides.
+  electrode heat, screwdrivers and wrenches shared by both mods. Read while the game runs.
+- `ntmgt-client.toml` — tooltips (formulas, fluid lines, material ids), GT marks in the multi fluid identifier,
+  replaced GT fluids left out of it, and what JEI hides.
 
 ### Molten metal ids
 

@@ -16,11 +16,15 @@
     "NtmFluidBucketEmptyMixin",
     "NtmFluidFaceCacheMixin",
     "NtmFluidGatherMixin",
+    "NtmLockPickMixin",
     "NtmMaterialNameMixin",
+    "NtmToolMixin",
+    "NtmToolTypeMixin",
     "NtmTurbineSteamMixin",
     "StrandCasterBlockMixin",
     "StrandCasterEntityMixin",
-    "StrandCasterMenuMixin"
+    "StrandCasterMenuMixin",
+    "ToolHelperMixin"
   ],
   "client": [
     "client.ArcFurnaceScreenMixin",

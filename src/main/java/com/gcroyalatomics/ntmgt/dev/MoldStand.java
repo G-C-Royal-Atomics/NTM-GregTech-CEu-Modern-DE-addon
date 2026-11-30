@@ -190,6 +190,8 @@ public final class MoldStand {
         steam();
         largeTurbine();
         identifier();
+        identifierReplaced();
+        tools();
         arcFurnace();
 
         step("caster: go", () -> goTo(CASTER_FLOOR.offset(0, 1, -4)), 5);
@@ -1176,6 +1178,191 @@ public final class MoldStand {
         }
         step("identifier: close", () -> {
             mc.setScreen(null);
+            clearInventory();
+        }, 5);
+    }
+
+    private static void identifierReplaced() {
+        Minecraft mc = Minecraft.getInstance();
+        for (int mode = 0; mode < 4; mode++) {
+            boolean marks = mode < 2, hide = mode % 2 == 0;
+            step("identifier: replaced, marks " + marks + " hide " + hide, () -> {
+                com.gcroyalatomics.ntmgt.NtmGtConfig.IDENTIFIER_MARKS.set(marks);
+                com.gcroyalatomics.ntmgt.NtmGtConfig.IDENTIFIER_HIDE_REPLACED.set(hide);
+                var open = new com.hbm.client.gui.ScreenFluidIdentifier(mc.player);
+                mc.setScreen(open);
+                int shown = 0, ntm = 0;
+                var replaced = com.gcroyalatomics.ntmgt.compat.GtFluidLinks.replacedGtFluids();
+                for (var fluid : replaced) {
+                    String typed = com.hbm.inventory.fluid.NTMFluidProperties.clientName(fluid);
+                    ((net.minecraft.client.gui.components.EditBox) field(open, "search")).setValue(typed);
+                    var found = java.util.Arrays.asList((net.minecraft.world.level.material.Fluid[]) field(open, "searchArray"));
+                    if (found.contains(fluid)) shown++;
+                    if (found.stream().anyMatch(f -> f != null
+                            && BuiltInRegistries.FLUID.getKey(f).getNamespace().equals("hbm"))) ntm++;
+                }
+                check(hide ? shown == 0 : shown > 15, "identifier (GT marks " + marks + ", hide " + hide + "): "
+                        + shown + " of " + replaced.size() + " replaced GT fluids listed, NTM's own found for " + ntm);
+            }, 5);
+        }
+        step("identifier: restore", () -> {
+            com.gcroyalatomics.ntmgt.NtmGtConfig.IDENTIFIER_MARKS.set(true);
+            com.gcroyalatomics.ntmgt.NtmGtConfig.IDENTIFIER_HIDE_REPLACED.set(true);
+            mc.setScreen(null);
+        }, 5);
+    }
+
+    private static final BlockPos TOOLS_FLOOR = ORIGIN.offset(48, 0, 40);
+
+    private static ItemStack gtTool(com.gregtechceu.gtceu.api.item.tool.GTToolType type) {
+        return com.gregtechceu.gtceu.api.item.tool.ToolHelper.get(type, com.gregtechceu.gtceu.common.data.GTMaterials.Steel);
+    }
+
+    private static int wear() {
+        return onServer(() -> player().getMainHandItem().getDamageValue());
+    }
+
+    private static net.minecraft.world.level.block.state.BlockState state(BlockPos pos) {
+        return onServer(() -> server().overworld().getBlockState(pos));
+    }
+
+    private static void sneak(boolean on) {
+        step("tools: sneak " + on, () -> Minecraft.getInstance().options.keyShift.setDown(on), 8);
+    }
+
+    /** SharedTools, by real clicks. */
+    private static void tools() {
+        var screwType = com.gregtechceu.gtceu.api.item.tool.GTToolType.SCREWDRIVER;
+        var wrenchType = com.gregtechceu.gtceu.api.item.tool.GTToolType.WRENCH;
+        BlockPos mold = TOOLS_FLOOR.offset(0, 1, 2), craneGt = TOOLS_FLOOR.offset(2, 1, 2), craneNtm = TOOLS_FLOOR.offset(-2, 1, 2);
+        BlockPos machine = TOOLS_FLOOR.offset(0, 1, -2), pipe = TOOLS_FLOOR.offset(2, 1, -2);
+        BlockPos from = TOOLS_FLOOR.offset(-3, 1, 0), to = TOOLS_FLOOR.offset(3, 1, 0);
+        var steam = fluid("hbm:steam");
+        step("tools: build", () -> {
+            onServer(() -> {
+                ServerLevel level = server().overworld();
+                for (BlockPos p : BlockPos.betweenClosed(TOOLS_FLOOR.offset(-5, 0, -5), TOOLS_FLOOR.offset(5, 5, 5)))
+                    level.setBlockAndUpdate(p, p.getY() == TOOLS_FLOOR.getY() ? Blocks.STONE.defaultBlockState()
+                            : Blocks.AIR.defaultBlockState());
+                level.setBlockAndUpdate(mold, ModBlocks.FOUNDRY_MOLD.get().defaultBlockState());
+                for (BlockPos p : List.of(craneGt, craneNtm)) level.setBlockAndUpdate(p, block("hbm:crane_extractor"));
+                level.setBlockAndUpdate(machine, block("gtceu:lv_macerator"));
+                com.gregtechceu.gtceu.api.machine.MetaMachine.getMachine(level, machine).setFrontFacing(Direction.SOUTH);
+                level.setBlockAndUpdate(pipe, block("gtceu:bronze_normal_fluid_pipe"));
+                for (BlockPos p : List.of(from, to)) {
+                    level.setBlockAndUpdate(p, block("hbm:barrel_steel"));
+                    barrel(p).tank.setTankType(steam);
+                    level.setBlockAndUpdate(p.above(), block("hbm:pipe_anchor").setValue(
+                            com.hbm.blocks.network.FluidPipeAnchorBlock.FACING, Direction.UP));
+                    com.hbm.blocks.network.FluidPipeBlock.retypeNode(level, p.above().asLong(), steam);
+                    com.hbm.blocks.network.FluidPipeBlock.refreshAround(level, p.above());
+                }
+                barrel(from).tank.setFill(8000);
+                barrel(from).setMode(com.hbm.blockentity.machine.storage.BlockEntityBarrel.MODE_SEND);
+                barrel(to).setMode(com.hbm.blockentity.machine.storage.BlockEntityBarrel.MODE_RECEIVE);
+                return null;
+            });
+            goTo(TOOLS_FLOOR.offset(0, 1, 0));
+        }, 30);
+
+        // tags, config, abilities
+        step("tools: data", () -> {
+            var ntmTag = net.minecraft.tags.TagKey.create(net.minecraft.core.registries.Registries.ITEM,
+                    ResourceLocation.parse("hbm:tools/screwdriver"));
+            ItemStack gtScrew = gtTool(screwType), ntmScrew = new ItemStack(ModItems.SCREWDRIVER.get()),
+                    ntmWrench = new ItemStack(ModItems.WRENCH.get());
+            check(gtScrew.is(ntmTag), "GT's screwdriver crafts as NTM's: " + id(gtScrew));
+            check(ntmScrew.is(screwType.craftingTags.get(0)) && ntmWrench.is(wrenchType.craftingTags.get(0)),
+                    "NTM's screwdriver and wrench craft as GT's");
+            check(!new ItemStack(ModItems.HAND_DRILL.get()).is(screwType.craftingTags.get(0)),
+                    "NTM's hand drill is no GT screwdriver");
+            check(com.hbm.interfaces.IToolable.ToolType.getType(gtScrew) == com.hbm.interfaces.IToolable.ToolType.SCREWDRIVER
+                    && com.hbm.interfaces.IToolable.ToolType.getType(gtTool(
+                            com.gregtechceu.gtceu.api.item.tool.GTToolType.WIRE_CUTTER)) == null,
+                    "NTM takes GT's screwdriver for one, not the wire cutter");
+            float speed = ntmWrench.getDestroySpeed(block("gtceu:lv_macerator"));
+            check(speed > 1F, "NTM's wrench digs GT machines, speed " + speed);
+            com.gcroyalatomics.ntmgt.NtmGtConfig.SHARED_TOOLS.set(false);
+            check(com.hbm.interfaces.IToolable.ToolType.getType(gtScrew) == null
+                    && com.gregtechceu.gtceu.api.item.tool.ToolHelper.getToolTypes(ntmScrew).isEmpty(),
+                    "sharedTools = false: neither mod knows the other's screwdriver");
+            com.gcroyalatomics.ntmgt.NtmGtConfig.SHARED_TOOLS.set(true);
+        }, 5);
+
+        // GT's screwdriver on NTM's blocks
+        for (var type : List.of(screwType, com.gregtechceu.gtceu.api.item.tool.GTToolType.SCREWDRIVER_LV)) {
+            step("tools: mold in, " + type.name, () -> {
+                onServer(() -> {
+                    player().getInventory().clearContent();
+                    ((BlockEntityFoundryCastingBase) server().overworld().getBlockEntity(mold)).inventory.set(0,
+                            new ItemStack(ModItems.byName("ingot")));
+                    return null;
+                });
+                hold(gtTool(type));
+            }, 8);
+            step("tools: click", () -> click(mold), 10);
+            step("tools: check", () -> check(serverSlot(mold, 0).isEmpty() && invCount(ModItems.byName("ingot")) == 1
+                            && (type != screwType || wear() == 1),
+                    "GT " + type.name + " takes the mold out of NTM's foundry mold, wear " + wear()), 2);
+        }
+        for (boolean sneaking : List.of(false, true)) {
+            String how = sneaking ? "sneaking " : "";
+            if (sneaking) sneak(true);
+            for (boolean gt : List.of(true, false)) {
+                step("tools: crane hold", () -> hold(gt ? gtTool(screwType) : new ItemStack(ModItems.SCREWDRIVER.get())), 8);
+                step("tools: crane click", () -> clickFace(gt ? craneGt : craneNtm, Direction.UP), 10);
+                step("tools: crane wear", () -> check(wear() == 1 && Minecraft.getInstance().screen == null,
+                        how + (gt ? "GT" : "NTM") + " screwdriver on a crane: wear " + wear() + ", screen "
+                                + screen(Minecraft.getInstance())), 2);
+            }
+            step("tools: cranes", () -> check(state(craneGt).equals(state(craneNtm))
+                            && !state(craneGt).equals(block("hbm:crane_extractor")),
+                    how + "GT's screwdriver turns a crane as NTM's does: " + state(craneGt)), 2);
+        }
+        sneak(false);
+
+        // GT's wrench on pipe anchors
+        step("tools: wrench", () -> hold(gtTool(wrenchType)), 8);
+        step("tools: anchor 1", () -> clickFace(from.above(), Direction.UP), 10);
+        step("tools: anchor 1 check", () -> check(onServer(() -> player().getMainHandItem()
+                        .has(com.hbm.items.ModDataComponents.WRENCH_TARGET.get())) && wear() == 0,
+                "GT's wrench remembers the first pipe anchor"), 2);
+        step("tools: anchor 2", () -> clickFace(to.above(), Direction.UP), 10);
+        waitTicks(60);
+        step("tools: anchor 2 check", () -> check(wear() == 1 && amount(to, steam) > 0,
+                "GT's wrench links the anchors: the second barrel has " + amount(to, steam) + ", wear " + wear()), 2);
+
+        // NTM's tools on GT's blocks
+        step("tools: ntm wrench", () -> hold(new ItemStack(ModItems.WRENCH.get())), 8);
+        step("tools: output", () -> clickFace(machine, Direction.EAST), 10);
+        step("tools: output check", () -> {
+            var out = onServer(() -> com.gregtechceu.gtceu.api.machine.MetaMachine.getMachine(server().overworld(), machine)
+                    .getTrait(com.gregtechceu.gtceu.common.machine.trait.AutoOutputTrait.class).getItemOutputDirection());
+            check(out == Direction.EAST && wear() == 1, "NTM's wrench sets a GT machine's output side: " + out + ", wear " + wear());
+        }, 2);
+        sneak(true);
+        step("tools: front", () -> clickFace(machine, Direction.WEST), 10);
+        step("tools: front check", () -> {
+            var front = onServer(() -> com.gregtechceu.gtceu.api.machine.MetaMachine.getMachine(server().overworld(), machine)
+                    .getFrontFacing());
+            check(front == Direction.WEST && wear() == 2, "sneaking, NTM's wrench turns a GT machine: " + front + ", wear " + wear());
+        }, 2);
+        sneak(false);
+        step("tools: pipe", () -> clickFace(pipe, Direction.UP), 10);
+        step("tools: pipe check", () -> {
+            boolean open = onServer(() -> ((com.gregtechceu.gtceu.api.blockentity.PipeBlockEntity<?, ?>)
+                    server().overworld().getBlockEntity(pipe)).isConnected(Direction.UP));
+            check(open && wear() == 3, "NTM's wrench opens a GT pipe's side: " + open + ", wear " + wear());
+        }, 2);
+        step("tools: ntm screwdriver", () -> hold(new ItemStack(ModItems.SCREWDRIVER.get())), 8);
+        step("tools: auto", () -> clickFace(machine, Direction.EAST), 10);
+        step("tools: auto check", () -> {
+            boolean auto = onServer(() -> com.gregtechceu.gtceu.api.machine.MetaMachine.getMachine(server().overworld(), machine)
+                    .getTrait(com.gregtechceu.gtceu.common.machine.trait.AutoOutputTrait.class).isAutoOutputItems());
+            check(auto && wear() == 1, "NTM's screwdriver turns a GT machine's auto output on: " + auto + ", wear " + wear());
+        }, 2);
+        step("tools: end", () -> {
+            Minecraft.getInstance().setScreen(null);
             clearInventory();
         }, 5);
     }

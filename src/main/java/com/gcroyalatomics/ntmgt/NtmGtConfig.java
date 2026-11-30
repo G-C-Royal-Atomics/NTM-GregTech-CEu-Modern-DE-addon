@@ -104,6 +104,11 @@ public final class NtmGtConfig {
                     "recipes of type ntmgt:arc_alloy, see the README. The bath is shared between the inputs",
                     "in the recipe's proportions, only the alloy is poured.")
             .define("arcFurnace.alloyTemplates", true);
+    public static final ModConfigSpec.BooleanValue SHARED_TOOLS = C
+            .comment("GT screwdrivers and wrenches work on NTM's blocks as NTM's own (screwdriver: every block that takes",
+                    "NTM's; wrench: pipe anchors), and NTM's screwdrivers and wrenches work on GT's machines, pipes and",
+                    "covers. Wear as usual. Crafting recipes take either mod's (item tags, whatever is set here).")
+            .define("tools.sharedTools", true);
     public static final ModConfigSpec.IntValue HEAT_GRAPHITE = heat("graphite", 700);
     public static final ModConfigSpec.IntValue HEAT_LANTHANIUM = heat("lanthanium", 1000);
     public static final ModConfigSpec.IntValue HEAT_DESH = heat("desh", 1350);
@@ -135,6 +140,10 @@ public final class NtmGtConfig {
             .comment("NTM's multi fluid identifier tells GT's fluids from NTM's of the same name (steam): a GT mark,",
                     "the mod's name in the tooltip, names in your language, exact matches first in the search.")
             .define("fluidIdentifier.markGtFluids", true);
+    public static final ModConfigSpec.BooleanValue IDENTIFIER_HIDE_REPLACED = K
+            .comment("The multi fluid identifier does not list GT's fluids replaced by NTM's (fluids.sharedFluids):",
+                    "nothing makes them any more. Ducts and tanks already set to one keep it.")
+            .define("fluidIdentifier.hideReplacedGtFluids", true);
     public static final ModConfigSpec.ConfigValue<String> MATERIAL_IDS = K
             .comment("NTM material id under molten metal and scraps (JEI crucible/casting pages), the name NTM's",
                     "recipe files use ({\"material\": \"bronze\"}): \"advanced\" = with F3+H, \"always\", \"never\".")
@@ -181,6 +190,6 @@ public final class NtmGtConfig {
     private static final List<ModConfigSpec.ConfigValue<?>> STARTUP_VALUES = List.of(NTM_METALS_AS_GT, LINK_NTM_ITEMS,
             GT_METALS_AS_NTM, GT_METALS_EXCLUDED, SHARED_FLUIDS, GT_RADIATION_OFF, GT_FORMULAS);
     private static final List<ModConfigSpec.ConfigValue<?>> CLIENT_VALUES = List.of(ITEM_FORMULAS, FLUID_TOOLTIPS, IDENTIFIER_MARKS,
-            MATERIAL_IDS,
+            IDENTIFIER_HIDE_REPLACED, MATERIAL_IDS,
             JEI_HIDE_REPLACED, JEI_HIDE_POURED);
 }

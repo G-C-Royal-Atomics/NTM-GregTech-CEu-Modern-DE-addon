@@ -1,6 +1,7 @@
 package com.gcroyalatomics.ntmgt.mixin.client;
 
 import com.gcroyalatomics.ntmgt.NtmGtConfig;
+import com.gcroyalatomics.ntmgt.compat.GtFluidLinks;
 import com.hbm.backport.client.gui.GuiGraphicsExtractor;
 import com.hbm.backport.client.gui.ScreenCompat;
 import com.hbm.client.gui.ScreenFluidIdentifier;
@@ -22,11 +23,13 @@ import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.Redirect;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
+import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
 import java.util.Locale;
+import java.util.Set;
 import java.util.function.Consumer;
 
 /**
@@ -67,6 +70,7 @@ public abstract class FluidIdentifierScreenMixin extends ScreenCompat {
     private void ntmgt$search(CallbackInfo ci) {
         if (!ntmgt$on()) return;
         ci.cancel();
+        Set<Fluid> replaced = NtmGtConfig.on(NtmGtConfig.IDENTIFIER_HIDE_REPLACED) ? ntmgt$replaced() : Set.of();
         String typed = search.getValue().toLowerCase(Locale.US).strip();
         List<Fluid> exact = new ArrayList<>(), rest = new ArrayList<>();
         for (Fluid fluid : NTMFluids.displayOrder()) {
@@ -76,7 +80,8 @@ public abstract class FluidIdentifierScreenMixin extends ScreenCompat {
             else if (name.contains(typed)) rest.add(fluid);
         }
         for (Fluid fluid : BuiltInRegistries.FLUID) {
-            if (!NTMFluidProperties.isForeign(fluid) || !fluid.isSource(fluid.defaultFluidState())) continue;
+            if (!NTMFluidProperties.isForeign(fluid) || !fluid.isSource(fluid.defaultFluidState())
+                    || replaced.contains(fluid)) continue;
             String own = ntmgt$name(fluid).getString().toLowerCase(Locale.US);
             String id = NTMFluidProperties.clientName(fluid).toLowerCase(Locale.US);
             String mark = ntmgt$namespace(fluid).equals("gtceu") ? " gt" : "";
@@ -87,6 +92,19 @@ public abstract class FluidIdentifierScreenMixin extends ScreenCompat {
         exact.addAll(rest);
         Arrays.fill(searchArray, null);
         for (int i = 0; i < searchArray.length && i < exact.size(); i++) searchArray[i] = exact.get(i);
+    }
+
+    /** Marks off: NTM's own search, less the replaced fluids. */
+    @Inject(method = "matches", at = @At("HEAD"), cancellable = true)
+    private static void ntmgt$hideReplaced(Fluid fluid, String typed, CallbackInfoReturnable<Boolean> cir) {
+        if (NtmGtConfig.on(NtmGtConfig.IDENTIFIER_HIDE_REPLACED) && ntmgt$replaced().contains(fluid))
+            cir.setReturnValue(false);
+    }
+
+    /** GT's own fluids GtFluidLinks replaced with NTM's (gtceu:oil, ...). */
+    @Unique
+    private static Set<Fluid> ntmgt$replaced() {
+        return Set.copyOf(GtFluidLinks.replacedGtFluids());
     }
 
     /** "GT" in the corner of a GT fluid's swatch (18x18 at 7+18k, 29). Every exit: the swatch loop returns early. */
