@@ -76,8 +76,9 @@ public abstract class FluidIdentifierScreenMixin extends ScreenCompat {
         for (Fluid fluid : NTMFluids.displayOrder()) {
             if (NTMFluidProperties.hasTrait(fluid, FT_NoID.class)) continue;
             String name = NTMFluidProperties.clientName(fluid).toLowerCase(Locale.US);
-            if (name.equals(typed)) exact.add(fluid);
-            else if (name.contains(typed)) rest.add(fluid);
+            String gt = ntmgt$gtName(fluid);
+            if (name.equals(typed) || gt != null && gt.equals(typed)) exact.add(fluid);
+            else if (name.contains(typed) || gt != null && gt.contains(typed)) rest.add(fluid);
         }
         for (Fluid fluid : BuiltInRegistries.FLUID) {
             if (!NTMFluidProperties.isForeign(fluid) || !fluid.isSource(fluid.defaultFluidState())
@@ -97,8 +98,18 @@ public abstract class FluidIdentifierScreenMixin extends ScreenCompat {
     /** Marks off: NTM's own search, less the replaced fluids. */
     @Inject(method = "matches", at = @At("HEAD"), cancellable = true)
     private static void ntmgt$hideReplaced(Fluid fluid, String typed, CallbackInfoReturnable<Boolean> cir) {
-        if (NtmGtConfig.on(NtmGtConfig.IDENTIFIER_HIDE_REPLACED) && ntmgt$replaced().contains(fluid))
-            cir.setReturnValue(false);
+        if (!NtmGtConfig.on(NtmGtConfig.IDENTIFIER_HIDE_REPLACED)) return;
+        if (ntmgt$replaced().contains(fluid)) cir.setReturnValue(false);
+        String gt = ntmgt$gtName(fluid);
+        if (gt != null && gt.contains(typed)) cir.setReturnValue(true);
+    }
+
+    /** GT's name of the (hidden) fluid this NTM one replaced: "glyceryl trinitrate" finds NTM's nitroglycerin. */
+    @Unique
+    private static String ntmgt$gtName(Fluid fluid) {
+        if (!NtmGtConfig.on(NtmGtConfig.IDENTIFIER_HIDE_REPLACED)) return null;
+        Fluid gt = GtFluidLinks.replacedBy().get(fluid);
+        return gt == null ? null : gt.getFluidType().getDescription().getString().toLowerCase(Locale.US);
     }
 
     /** GT's own fluids GtFluidLinks replaced with NTM's (gtceu:oil, ...). */

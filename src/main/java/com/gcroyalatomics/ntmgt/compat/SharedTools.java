@@ -18,6 +18,7 @@ import com.hbm.items.tool.ItemTooling;
 import com.hbm.items.tool.ItemWrench;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.component.DataComponents;
+import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.ItemInteractionResult;
 import net.minecraft.world.entity.player.Player;
@@ -93,14 +94,18 @@ public final class SharedTools {
         Block block = level.getBlockState(pos).getBlock();
 
         if (tool == ToolType.WRENCH) {
-            // before GT's wrench "rotates" the anchor (a click that changes nothing but the wear)
-            if (event.getUsePhase() == UseItemOnBlockEvent.UsePhase.ITEM_BEFORE_BLOCK
-                    && block instanceof FluidPipeAnchorBlock && !player.isShiftKeyDown()) {
+            // before GT's wrench "rotates" the block: on blocks without a rotation of its own it only wears
+            if (event.getUsePhase() != UseItemOnBlockEvent.UsePhase.ITEM_BEFORE_BLOCK) return;
+            if (!BuiltInRegistries.BLOCK.getKey(block).getNamespace().equals("hbm")) return;
+            ItemInteractionResult result = ItemInteractionResult.PASS_TO_DEFAULT_BLOCK_INTERACTION; // NTM's own use
+            if (block instanceof FluidPipeAnchorBlock && !player.isShiftKeyDown()) {
                 boolean linking = stack.has(com.hbm.items.ModDataComponents.WRENCH_TARGET.get());
-                if (!ModItems.WRENCH.get().useOn(event.getUseOnContext()).consumesAction()) return;
-                if (linking) wear(level, player, stack, GTToolType.WRENCH);
-                event.cancelWithResult(ItemInteractionResult.sidedSuccess(level.isClientSide));
+                if (ModItems.WRENCH.get().useOn(event.getUseOnContext()).consumesAction()) {
+                    if (linking) wear(level, player, stack, GTToolType.WRENCH);
+                    result = ItemInteractionResult.sidedSuccess(level.isClientSide);
+                }
             }
+            event.cancelWithResult(result);
             return;
         }
 

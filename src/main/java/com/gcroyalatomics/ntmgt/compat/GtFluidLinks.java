@@ -13,6 +13,7 @@ import net.minecraft.world.level.material.Fluid;
 import net.neoforged.neoforge.event.BuildCreativeModeTabContentsEvent;
 
 import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 
@@ -67,6 +68,19 @@ public final class GtFluidLinks {
             ResourceLocation id = ResourceLocation.fromNamespaceAndPath("gtceu", gt);
             if (BuiltInRegistries.FLUID.containsKey(id)) out.add(BuiltInRegistries.FLUID.get(id));
         }
+        return out;
+    }
+
+    /** NTM fluid → GT's own fluid it replaced. */
+    public static Map<Fluid, Fluid> replacedBy() {
+        Map<Fluid, Fluid> out = new HashMap<>();
+        if (!com.gcroyalatomics.ntmgt.NtmGtConfig.on(com.gcroyalatomics.ntmgt.NtmGtConfig.SHARED_FLUIDS)) return out;
+        LINKS.forEach((ntm, gt) -> {
+            ResourceLocation ntmId = ResourceLocation.fromNamespaceAndPath("hbm", ntm);
+            ResourceLocation gtId = ResourceLocation.fromNamespaceAndPath("gtceu", gt);
+            if (BuiltInRegistries.FLUID.containsKey(ntmId) && BuiltInRegistries.FLUID.containsKey(gtId))
+                out.put(BuiltInRegistries.FLUID.get(ntmId), BuiltInRegistries.FLUID.get(gtId));
+        });
         return out;
     }
 

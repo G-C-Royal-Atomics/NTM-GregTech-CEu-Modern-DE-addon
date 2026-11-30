@@ -1,0 +1,32 @@
+{
+  "values": [
+    {
+      "id": "#c:ores/pyrite",
+      "required": false
+    },
+    {
+      "id": "#c:ores/magnetite",
+      "required": false
+    },
+    {
+      "id": "#c:ores/hematite",
+      "required": false
+    },
+    {
+      "id": "#c:ores/goethite",
+      "required": false
+    },
+    {
+      "id": "#c:ores/yellow_limonite",
+      "required": false
+    },
+    {
+      "id": "#c:ores/basaltic_mineral_sand",
+      "required": false
+    },
+    {
+      "id": "#c:ores/granitic_mineral_sand",
+      "required": false
+    }
+  ]
+}

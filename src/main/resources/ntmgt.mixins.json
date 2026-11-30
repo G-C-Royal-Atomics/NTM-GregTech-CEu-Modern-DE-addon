@@ -21,6 +21,7 @@
     "NtmToolMixin",
     "NtmToolTypeMixin",
     "NtmTurbineSteamMixin",
+    "QuantumChestMixin",
     "StrandCasterBlockMixin",
     "StrandCasterEntityMixin",
     "StrandCasterMenuMixin",

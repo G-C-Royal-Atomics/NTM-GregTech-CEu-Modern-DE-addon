@@ -192,6 +192,8 @@ public final class MoldStand {
         identifier();
         identifierReplaced();
         tools();
+        toolsMore();
+        blastFurnace();
         arcFurnace();
 
         step("caster: go", () -> goTo(CASTER_FLOOR.offset(0, 1, -4)), 5);
@@ -1198,9 +1200,11 @@ public final class MoldStand {
                     ((net.minecraft.client.gui.components.EditBox) field(open, "search")).setValue(typed);
                     var found = java.util.Arrays.asList((net.minecraft.world.level.material.Fluid[]) field(open, "searchArray"));
                     if (found.contains(fluid)) shown++;
-                    if (found.stream().anyMatch(f -> f != null
-                            && BuiltInRegistries.FLUID.getKey(f).getNamespace().equals("hbm"))) ntm++;
+                    if (com.gcroyalatomics.ntmgt.compat.GtFluidLinks.replacedBy().entrySet().stream()
+                            .anyMatch(e -> e.getValue() == fluid && found.contains(e.getKey()))) ntm++;
                 }
+                if (hide) check(ntm == replaced.size(), "identifier (GT marks " + marks + "): GT's names find NTM's fluid for "
+                        + ntm + " of " + replaced.size());
                 check(hide ? shown == 0 : shown > 15, "identifier (GT marks " + marks + ", hide " + hide + "): "
                         + shown + " of " + replaced.size() + " replaced GT fluids listed, NTM's own found for " + ntm);
             }, 5);
@@ -1365,6 +1369,115 @@ public final class MoldStand {
             Minecraft.getInstance().setScreen(null);
             clearInventory();
         }, 5);
+    }
+
+    private static final BlockPos FURNACE_BLOCK = TOOLS_FLOOR.offset(-2, 1, -2), CHEST_BLOCK = TOOLS_FLOOR.offset(-4, 1, -3);
+
+    private static void toolsMore() {
+        Minecraft mc = Minecraft.getInstance();
+        step("tools: more", () -> onServer(() -> {
+            ServerLevel level = server().overworld();
+            level.setBlockAndUpdate(FURNACE_BLOCK, block("hbm:machine_electric_furnace"));
+            level.setBlockAndUpdate(CHEST_BLOCK, block("gtceu:lv_super_chest"));
+            com.gregtechceu.gtceu.api.machine.MetaMachine.getMachine(level, CHEST_BLOCK).setFrontFacing(Direction.SOUTH);
+            return null;
+        }), 10);
+        step("tools: wrench hold", () -> hold(gtTool(com.gregtechceu.gtceu.api.item.tool.GTToolType.WRENCH)), 8);
+        step("tools: wrench on a furnace", () -> clickFace(FURNACE_BLOCK, Direction.SOUTH), 15);
+        step("tools: wrench check", () -> {
+            check(wear() == 0 && mc.screen != null, "GT's wrench on an NTM machine: wear " + wear() + ", screen " + screen(mc));
+            mc.player.closeContainer();
+        }, 5);
+        step("tools: vanilla hold", () -> hold(new ItemStack(ModItems.WRENCH.get())), 8);
+        step("tools: chest", () -> {
+            int[] got = onServer(() -> {
+                ServerPlayer sp = player();
+                var machine = (com.gregtechceu.gtceu.common.machine.storage.QuantumChestMachine)
+                        com.gregtechceu.gtceu.api.machine.MetaMachine.getMachine(server().overworld(), CHEST_BLOCK);
+                var items = server().overworld().getCapability(
+                        net.neoforged.neoforge.capabilities.Capabilities.ItemHandler.BLOCK, CHEST_BLOCK, Direction.UP);
+                items.insertItem(0, new ItemStack(net.minecraft.world.item.Items.DIAMOND, 10), false);
+                machine.onLeftClick(sp, InteractionHand.MAIN_HAND, Direction.SOUTH);
+                int wrench = sp.getInventory().countItem(net.minecraft.world.item.Items.DIAMOND);
+                sp.setItemInHand(InteractionHand.MAIN_HAND, ItemStack.EMPTY);
+                machine.onLeftClick(sp, InteractionHand.MAIN_HAND, Direction.SOUTH);
+                return new int[]{wrench, sp.getInventory().countItem(net.minecraft.world.item.Items.DIAMOND)};
+            });
+            check(got[0] == 0 && got[1] == 1, "quantum chest hit with NTM's wrench gives " + got[0] + ", with a hand " + got[1]);
+            clearInventory();
+        }, 5);
+    }
+
+    private static final BlockPos BLAST_FLOOR = ORIGIN.offset(64, 0, 10);
+    private static BlockPos blastCore;
+
+    private static com.hbm.blockentity.machine.BlockEntityMachineBlastFurnace blast() {
+        return (com.hbm.blockentity.machine.BlockEntityMachineBlastFurnace) server().overworld().getBlockEntity(blastCore);
+    }
+
+    private static void blastFurnace() {
+        step("blast: recipes", () -> {
+            ItemStack sand = new ItemStack(Blocks.SAND, 64), flux = new ItemStack(BuiltInRegistries.ITEM.get(
+                    ResourceLocation.parse("hbm:powder_flux")), 64);
+            for (String m : List.of("pyrite", "magnetite", "hematite", "goethite", "yellow_limonite",
+                    "basaltic_mineral_sand", "granitic_mineral_sand")) {
+                List<String> found = new ArrayList<>();
+                for (String item : List.of(m + "_ore", "deepslate_" + m + "_ore", "raw_" + m)) {
+                    for (ItemStack other : List.of(sand, flux)) {
+                        var r = com.hbm.inventory.recipes.BlastFurnaceRecipesNT.INSTANCE.getRecipe(
+                                new ItemStack(gtItem(item), 64), other);
+                        if (r != null && r.outputItems()[0].unwrap().stream().anyMatch(w ->
+                                id(w.value()).equals("hbm:ingot_steel"))) found.add(item);
+                    }
+                }
+                check(found.size() == 6, "NTM's blast furnace makes steel of " + m + ": " + found);
+            }
+            for (String item : List.of("raw_chalcopyrite", "raw_vanadium_magnetite", "pyrite_dust"))
+                check(com.hbm.inventory.recipes.BlastFurnaceRecipesNT.INSTANCE.getRecipe(
+                        new ItemStack(gtItem(item), 64), sand) == null, "no steel of " + item);
+            com.gcroyalatomics.ntmgt.NtmGtConfig.GT_IRON_STEEL.set(false);
+            boolean off = com.gcroyalatomics.ntmgt.compat.GtIronOres.INSTANCE.test(null);
+            com.gcroyalatomics.ntmgt.NtmGtConfig.GT_IRON_STEEL.set(true);
+            check(!off && com.gcroyalatomics.ntmgt.compat.GtIronOres.INSTANCE.test(null), "steelFromGtIronOres switches the recipes");
+        }, 5);
+        step("blast: ground", () -> {
+            onServer(() -> {
+                for (BlockPos p : BlockPos.betweenClosed(BLAST_FLOOR.offset(-6, 0, -6), BLAST_FLOOR.offset(6, 12, 6)))
+                    server().overworld().setBlockAndUpdate(p, p.getY() == BLAST_FLOOR.getY()
+                            ? Blocks.STONE.defaultBlockState() : Blocks.AIR.defaultBlockState());
+                return null;
+            });
+            goTo(BLAST_FLOOR.offset(0, 1, -4));
+        }, 10);
+        step("blast: hold", () -> hold(new ItemStack(BuiltInRegistries.ITEM.get(
+                ResourceLocation.parse("hbm:machine_blast_furnace")))), 5);
+        step("blast: place", () -> clickFace(BLAST_FLOOR, Direction.UP), 20);
+        step("blast: find", () -> {
+            blastCore = onServer(() -> {
+                for (BlockPos p : BlockPos.betweenClosed(BLAST_FLOOR.offset(-5, 0, -5), BLAST_FLOOR.offset(5, 10, 5)))
+                    if (server().overworld().getBlockEntity(p)
+                            instanceof com.hbm.blockentity.machine.BlockEntityMachineBlastFurnace) return p.immutable();
+                return null;
+            });
+            check(blastCore != null, "blast furnace placed by the player (core " + blastCore + ")");
+            if (blastCore == null) steps.removeIf(s -> s.name().startsWith("blast"));
+        }, 5);
+        step("blast: load", () -> onServer(() -> {
+            blast().inventory.set(0, new ItemStack(net.minecraft.world.item.Items.COAL, 16));
+            blast().inventory.set(1, new ItemStack(gtItem("pyrite_ore"), 4));
+            blast().inventory.set(2, new ItemStack(Blocks.SAND, 4));
+            return null;
+        }), 20);
+        step("blast: hurry", () -> onServer(() -> {
+            blast().progress = 0.999F;
+            return null;
+        }), 20);
+        step("blast: check", () -> {
+            String got = onServer(() -> blast().inventory.get(1).getCount() + " " + blast().inventory.get(2).getCount() + " "
+                    + blast().inventory.get(3) + " " + blast().inventory.get(4));
+            check(got.equals("3 3 2 hbm:ingot_steel 2 hbm:ingot_raw_slag"), "pyrite ore + sand in the blast furnace: " + got);
+        }, 5);
+        step("blast: end", MoldStand::clearInventory, 2);
     }
 
     private static Object field(Object of, String name) {

@@ -1,0 +1,32 @@
+{
+  "values": [
+    {
+      "id": "#c:raw_materials/pyrite",
+      "required": false
+    },
+    {
+      "id": "#c:raw_materials/magnetite",
+      "required": false
+    },
+    {
+      "id": "#c:raw_materials/hematite",
+      "required": false
+    },
+    {
+      "id": "#c:raw_materials/goethite",
+      "required": false
+    },
+    {
+      "id": "#c:raw_materials/yellow_limonite",
+      "required": false
+    },
+    {
+      "id": "#c:raw_materials/basaltic_mineral_sand",
+      "required": false
+    },
+    {
+      "id": "#c:raw_materials/granitic_mineral_sand",
+      "required": false
+    }
+  ]
+}

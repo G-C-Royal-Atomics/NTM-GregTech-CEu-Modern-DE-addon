@@ -104,10 +104,14 @@ public final class NtmGtConfig {
                     "recipes of type ntmgt:arc_alloy, see the README. The bath is shared between the inputs",
                     "in the recipe's proportions, only the alloy is poured.")
             .define("arcFurnace.alloyTemplates", true);
+    public static final ModConfigSpec.BooleanValue GT_IRON_STEEL = C
+            .comment("NTM's blast furnace makes steel from GT's iron ores (pyrite, magnetite, hematite, ... - item tags",
+                    "ntmgt:iron_ores and ntmgt:raw_iron_ores), as much as from iron ore. Applied on world load / /reload.")
+            .define("blastFurnace.steelFromGtIronOres", true);
     public static final ModConfigSpec.BooleanValue SHARED_TOOLS = C
             .comment("GT screwdrivers and wrenches work on NTM's blocks as NTM's own (screwdriver: every block that takes",
                     "NTM's; wrench: pipe anchors), and NTM's screwdrivers and wrenches work on GT's machines, pipes and",
-                    "covers. Wear as usual. Crafting recipes take either mod's (item tags, whatever is set here).")
+                    "covers. Wear as usual; a GT wrench does not wear on NTM's blocks it cannot turn. Crafting recipes take either mod's (item tags, whatever is set here).")
             .define("tools.sharedTools", true);
     public static final ModConfigSpec.IntValue HEAT_GRAPHITE = heat("graphite", 700);
     public static final ModConfigSpec.IntValue HEAT_LANTHANIUM = heat("lanthanium", 1000);

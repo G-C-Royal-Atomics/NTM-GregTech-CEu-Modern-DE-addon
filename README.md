@@ -16,7 +16,8 @@ Three files in `config/`, every option commented inside:
 - `ntmgt-common.toml` — game rules: what GT items melt in NTM's crucible, hot ingots, slag for rubber and
   plastics, cable insulation, GT ores and their metal/stone amounts, GT molds in NTM's foundry, NTM ducts taking
   from GT only on the output side, NTM hazards on GT items, the arc furnace's melting, alloy templates and
-  electrode heat, screwdrivers and wrenches shared by both mods. Read while the game runs.
+  electrode heat, screwdrivers and wrenches shared by both mods,
+  steel from GT's iron ores. Read while the game runs.
 - `ntmgt-client.toml` — tooltips (formulas, fluid lines, material ids), GT marks in the multi fluid identifier,
   replaced GT fluids left out of it, and what JEI hides.
 
@@ -39,6 +40,11 @@ files take these names, e.g. a crucible alloy in a datapack (`data/<pack>/recipe
 
 72 = one ingot. In game: hover molten metal or scraps (JEI's crucible and casting pages) with advanced tooltips
 (F3+H) on — the last line is `NTM material: <id>` (`tooltips.materialIds = "always"` shows it without F3+H).
+
+### Steel from GT's iron ores
+
+NTM's blast furnace makes steel from the ores GT smelts into iron, as much as from iron ore. Add more with the item
+tags `ntmgt:iron_ores` (ore blocks) and `ntmgt:raw_iron_ores` (raw ores).
 
 ### Arc furnace alloys
 
