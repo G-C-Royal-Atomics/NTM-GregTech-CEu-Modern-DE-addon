@@ -1,0 +1,11 @@
+{
+  "neoforge:conditions": [
+    {
+      "type": "ntmgt:schist_blots"
+    }
+  ],
+  "biomes": "#minecraft:is_overworld",
+  "type": "neoforge:add_features",
+  "features": "ntmgt:schist_blots",
+  "step": "underground_ores"
+}

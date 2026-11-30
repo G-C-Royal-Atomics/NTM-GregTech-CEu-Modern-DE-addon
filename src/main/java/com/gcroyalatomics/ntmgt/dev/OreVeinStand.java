@@ -42,7 +42,7 @@ final class OreVeinStand {
             "cluster_titanium");
     private static final Set<String> OFF_NETHER = Set.of("ore_nether_coal", "ore_nether_cobalt", "ore_nether_fire",
             "ore_nether_sulfur", "ore_nether_tungsten", "ore_nether_uranium");
-    private static final Set<String> KEPT_OVERWORLD = Set.of("ore_lignite", "ore_limestone", "ore_gneiss_uranium",
+    private static final Set<String> KEPT_OVERWORLD = Set.of("ore_lignite", "ore_limestone",
             "stratum_gneiss", "deposit_borax", "deposit_zirconium", "deposit_coltan", "ore_australium",
             "bedrock_ore_overworld", "ore_alexandrite");
     private static final int R = 8; // scanned area, chunks
@@ -56,6 +56,7 @@ final class OreVeinStand {
         // Far from the stand, so nothing is loaded there; the End's outer islands.
         steps.step("veins: overworld chunks", () -> server.get().submit(() -> scan(check, server.get(), Level.OVERWORLD)).join(), 40);
         steps.step("veins: nether chunks", () -> server.get().submit(() -> scan(check, server.get(), Level.NETHER)).join(), 40);
+        steps.step("veins: schist", () -> server.get().submit(() -> schist(check, server.get())).join(), 40);
         steps.step("veins: end chunks", () -> server.get().submit(() -> scan(check, server.get(), Level.END)).join(), 40);
         steps.step("veins: place", () -> server.get().submit(() -> place(check, server.get())).join(), 40);
     }
@@ -84,13 +85,16 @@ final class OreVeinStand {
         var veins = ours(server.registryAccess().lookupOrThrow(GTRegistries.Keys.ORE_VEIN));
         int[] weights = veins.stream().mapToInt(v -> v.value().weight()).toArray();
         NtmGtConfig.ORE_VEINS.set(false);
+        NtmGtConfig.SCHIST_BLOTS.set(false);
+        boolean blots = OreVeins.SchistBlots.INSTANCE.test(null);
+        NtmGtConfig.SCHIST_BLOTS.set(true);
         boolean cond = OreVeins.INSTANCE.test(null);
         OreVeins.onServer(new net.neoforged.neoforge.event.server.ServerAboutToStartEvent(server));
         boolean zero = veins.stream().allMatch(v -> v.value().weight() == 0);
         NtmGtConfig.ORE_VEINS.set(true);
         for (int i = 0; i < weights.length; i++) veins.get(i).value().weight(weights[i]);
         OreVeins.onServer(new net.neoforged.neoforge.event.server.ServerAboutToStartEvent(server));
-        check.check(zero && !cond && OreVeins.INSTANCE.test(null) && veins.stream().allMatch(v -> v.value().weight() > 0),
+        check.check(zero && !cond && !blots && OreVeins.SchistBlots.INSTANCE.test(null) && OreVeins.INSTANCE.test(null) && veins.stream().allMatch(v -> v.value().weight() > 0),
                 "worldgen.ntmOresInGtVeins switches the veins: off: condition " + cond + ", weights 0 " + zero);
         return null;
     }
@@ -171,6 +175,70 @@ final class OreVeinStand {
                 hbm.append(' ').append(k.substring(4)).append('=').append(blocks.get(k)).append('/').append(n);
         });
         com.gcroyalatomics.ntmgt.NtmGt.LOGGER.info("[ntmgt] stand veins {} (blocks/chunks):{}", dim.location(), hbm);
+        return null;
+    }
+
+    /** Schist of new chunks: its ore share, and that ore blocks' neighbours are the same ore (blots, not a mix). */
+    private static Void schist(Check check, MinecraftServer server) {
+        Set<String> mixed = new TreeSet<>();
+        boolean added = false;
+        for (Holder<Biome> biome : server.overworld().getChunkSource().getGenerator().getBiomeSource().possibleBiomes())
+            for (var set : biome.value().getGenerationSettings().features())
+                for (Holder<PlacedFeature> f : set) {
+                    String id = f.unwrapKey().map(k -> k.location().toString()).orElse("");
+                    if (id.startsWith("hbm:ore_gneiss_")) mixed.add(id);
+                    added |= id.equals("ntmgt:schist_blots");
+                }
+        ServerLevel level = server.overworld();
+        long host = 0, same = 0, other = 0;
+        Map<String, Integer> ores = new TreeMap<>();
+        BlockPos.MutableBlockPos p = new BlockPos.MutableBlockPos();
+        // NTM's own noise of the schist lens (configured feature hbm:stratum_gneiss) says where it is thick.
+        var noise = com.hbm.world.NtmWorldgenFields.get(level).fractal(
+                net.minecraft.resources.ResourceLocation.parse("hbm:noise/stratum_gneiss"), 4);
+        double[] one = new double[1];
+        int cx = 0, cz = 0, best = -1;
+        for (int x = 200; x < 400; x += 4) for (int z = 200; z < 400; z += 4) {
+            int sum = 0;
+            for (int dx = -6; dx <= 6; dx += 3) for (int dz = -6; dz <= 6; dz += 3) {
+                noise.getGrid((x + dx) * 16, (z + dz) * 16, 1, 1, 0.01, 0.01, one);
+                int range = one[0] <= 5 ? -1 : (int) ((one[0] - 5) * 3); // NoiseBand.halfHeight
+                sum += Math.max(0, 1 + (range > 4 ? 8 - range : range));
+            }
+            if (sum > best) {
+                best = sum;
+                cx = x;
+                cz = z;
+            }
+        }
+        for (int x = cx - R; x <= cx + R; x++) for (int z = cz - R; z <= cz + R; z++) level.getChunk(x, z);
+        int x0 = (cx - R) * 16, z0 = (cz - R) * 16, n = (2 * R + 1) * 16;
+        for (int x = x0; x < x0 + n; x++) for (int z = z0; z < z0 + n; z++) for (int y = 20; y <= 44; y++) {
+            var block = level.getBlockState(p.set(x, y, z)).getBlock();
+            String id = BuiltInRegistries.BLOCK.getKey(block).toString();
+            if (id.equals("hbm:stone_gneiss")) host++;
+            if (!id.startsWith("hbm:ore_gneiss_")) continue;
+            ores.merge(id.substring(15), 1, Integer::sum);
+            if (x + 1 == x0 + n) continue;
+            var next = level.getBlockState(p.set(x + 1, y, z)).getBlock();
+            if (next == block) same++;
+            else if (BuiltInRegistries.BLOCK.getKey(next).toString().startsWith("hbm:ore_gneiss_")) other++;
+        }
+        StringBuilder map = new StringBuilder(); // one floor from above: a letter per ore block
+        for (int z = z0; z < z0 + n; z += 2) {
+            map.append('\n');
+            for (int x = x0; x < x0 + n; x += 2) {
+                String id = BuiltInRegistries.BLOCK.getKey(level.getBlockState(p.set(x, 30, z)).getBlock()).getPath();
+                map.append(id.startsWith("ore_gneiss_") ? id.equals("ore_gneiss_gas") ? 'S' : id.charAt(11)
+                        : id.equals("stone_gneiss") ? '.' : ' ');
+            }
+        }
+        com.gcroyalatomics.ntmgt.NtmGt.LOGGER.info("[ntmgt] stand schist map at {} {}:{}", x0, z0, map);
+        long ore = ores.values().stream().mapToInt(Integer::intValue).sum();
+        double share = (double) ore / Math.max(1, ore + host), pure = (double) same / Math.max(1, same + other);
+        check.check(mixed.isEmpty() && added && ore > 0 && share > 0.2 && pure > 0.95, String.format(java.util.Locale.ROOT,
+                "schist: %d blocks, ore %.0f%%, next ore the same %.1f%%, %s%s", ore + host, share * 100, pure * 100, ores,
+                mixed.isEmpty() ? "" : ", NTM's own left " + mixed));
         return null;
     }
 

@@ -20,10 +20,27 @@ public record OreVeins() implements ICondition {
     public static final OreVeins INSTANCE = new OreVeins();
     private static final MapCodec<OreVeins> CODEC = MapCodec.unit(INSTANCE).stable();
 
+    /** Condition ntmgt:schist_blots, of the biome modifiers of world/OreBlotsFeature. */
+    public record SchistBlots() implements ICondition {
+        public static final SchistBlots INSTANCE = new SchistBlots();
+        private static final MapCodec<SchistBlots> CODEC = MapCodec.unit(INSTANCE).stable();
+
+        @Override
+        public boolean test(IContext context) {
+            return NtmGtConfig.on(NtmGtConfig.SCHIST_BLOTS);
+        }
+
+        @Override
+        public MapCodec<? extends ICondition> codec() {
+            return CODEC;
+        }
+    }
+
     public static void register(IEventBus modBus) {
         DeferredRegister<MapCodec<? extends ICondition>> codecs =
                 DeferredRegister.create(NeoForgeRegistries.Keys.CONDITION_CODECS, NtmGt.MOD_ID);
         codecs.register("ore_veins", () -> CODEC);
+        codecs.register("schist_blots", () -> SchistBlots.CODEC);
         codecs.register(modBus);
     }
 

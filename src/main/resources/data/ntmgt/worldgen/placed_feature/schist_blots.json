@@ -1,0 +1,14 @@
+{
+  "feature": "ntmgt:schist_blots",
+  "placement": [
+    {
+      "type": "hbm:world_config",
+      "switches": [
+        "overworld_ores"
+      ]
+    },
+    {
+      "type": "minecraft:biome"
+    }
+  ]
+}

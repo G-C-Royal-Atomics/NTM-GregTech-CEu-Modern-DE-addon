@@ -50,8 +50,11 @@ tags `ntmgt:iron_ores` (ore blocks) and `ntmgt:raw_iron_ores` (raw ores).
 
 NTM's ores generate in GT ore veins (11 of them, ids `ntmgt:ntm_*`); NTM's own scattered ores and clusters do not. Override
 a vein with `data/ntmgt/gtceu/ore_vein/<name>.json` in a datapack. Lead, cobalt, asbestos
-and cinnabar come from GT's own veins. NTM's gneiss, strata, caves, depth and bedrock deposits, oil, lignite, limestone
+and cinnabar come from GT's own veins. NTM's schist, strata, caves, depth and bedrock deposits, oil, lignite, limestone
 and the coltan and australium fields stay. `worldgen.ntmOresInGtVeins` in the common config switches it, new chunks only.
+
+The ores of NTM's graphitic schist lie in blots, one ore to a blot, about twice as much as before: feature
+`ntmgt:schist_blots` (type `ntmgt:ore_blots`, ores and sizes in its JSON), `worldgen.schistOreBlots` in the config.
 
 ### Arc furnace alloys
 

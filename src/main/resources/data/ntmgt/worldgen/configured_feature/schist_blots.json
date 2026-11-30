@@ -1,0 +1,63 @@
+{
+  "type": "ntmgt:ore_blots",
+  "config": {
+    "host": "hbm:stone_gneiss",
+    "min_y": 20,
+    "max_y": 44,
+    "cell": 24,
+    "min_radius": 8.0,
+    "max_radius": 12.0,
+    "density": 0.8,
+    "edge_density": 0.25,
+    "ores": [
+      {
+        "state": {
+          "Name": "hbm:ore_gneiss_copper"
+        },
+        "weight": 28
+      },
+      {
+        "state": {
+          "Name": "hbm:ore_gneiss_iron"
+        },
+        "weight": 22
+      },
+      {
+        "state": {
+          "Name": "hbm:ore_gneiss_uranium"
+        },
+        "weight": 22
+      },
+      {
+        "state": {
+          "Name": "hbm:ore_gneiss_gas"
+        },
+        "weight": 18
+      },
+      {
+        "state": {
+          "Name": "hbm:ore_gneiss_gold"
+        },
+        "weight": 12
+      },
+      {
+        "state": {
+          "Name": "hbm:ore_gneiss_lithium"
+        },
+        "weight": 10
+      },
+      {
+        "state": {
+          "Name": "hbm:ore_gneiss_rare"
+        },
+        "weight": 10
+      },
+      {
+        "state": {
+          "Name": "hbm:ore_gneiss_asbestos"
+        },
+        "weight": 8
+      }
+    ]
+  }
+}
