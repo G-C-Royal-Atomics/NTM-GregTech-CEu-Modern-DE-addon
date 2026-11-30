@@ -1,0 +1,13 @@
+{
+  "neoforge:conditions": [
+    {
+      "type": "ntmgt:ore_veins"
+    }
+  ],
+  "type": "neoforge:remove_features",
+  "biomes": "#minecraft:is_end",
+  "features": [
+    "hbm:ore_end_tikite"
+  ],
+  "steps": "underground_ores"
+}

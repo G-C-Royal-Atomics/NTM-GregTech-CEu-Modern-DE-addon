@@ -19,6 +19,8 @@ public final class NtmGt {
         modBus.addListener(NtmGtMaterials::onPostMaterial);
         modBus.addListener(com.gcroyalatomics.ntmgt.compat.GtFluidLinks::onCreativeTab);
         com.gcroyalatomics.ntmgt.compat.GtIronOres.register(modBus);
+        com.gcroyalatomics.ntmgt.compat.OreVeins.register(modBus);
+        net.neoforged.neoforge.common.NeoForge.EVENT_BUS.addListener(com.gcroyalatomics.ntmgt.compat.OreVeins::onServer);
         modBus.addListener(com.gcroyalatomics.ntmgt.compat.SharedTools::onComponents);
         net.neoforged.neoforge.common.NeoForge.EVENT_BUS.addListener(com.gcroyalatomics.ntmgt.compat.SharedTools::onUse);
         modBus.addListener((net.neoforged.fml.event.lifecycle.FMLCommonSetupEvent e) ->

@@ -26,5 +26,16 @@
   "gui.ntmgt.arc_alloy.electrodes": "Electrodes give: %s K",
   "gui.ntmgt.arc_alloy.too_cold": "Not enough heat: the metals do not alloy",
   "gui.ntmgt.arc_alloy.solid": "Alloys are made in liquid mode only",
-  "gui.ntmgt.arc_alloy.bath": "Bath share:"
+  "gui.ntmgt.arc_alloy.bath": "Bath share:",
+  "gtceu.jei.ore_vein.ntm_titanium": "Titanium (NTM)",
+  "gtceu.jei.ore_vein.ntm_aluminium": "Aluminium (NTM)",
+  "gtceu.jei.ore_vein.ntm_sulfur_niter": "Sulfur and Niter (NTM)",
+  "gtceu.jei.ore_vein.ntm_fluorite": "Fluorite and Beryllium (NTM)",
+  "gtceu.jei.ore_vein.ntm_uranium": "Uranium and Thorium (NTM)",
+  "gtceu.jei.ore_vein.ntm_tungsten": "Tungsten (NTM)",
+  "gtceu.jei.ore_vein.ntm_rare_earth": "Rare Earth and Coltan (NTM)",
+  "gtceu.jei.ore_vein.ntm_nether_uranium": "Nether Uranium (NTM)",
+  "gtceu.jei.ore_vein.ntm_nether_tungsten": "Nether Tungsten and Cobalt (NTM)",
+  "gtceu.jei.ore_vein.ntm_nether_fire": "Phosphorus and Infernal Coal (NTM)",
+  "gtceu.jei.ore_vein.ntm_tikite": "Trixite (NTM)"
 }

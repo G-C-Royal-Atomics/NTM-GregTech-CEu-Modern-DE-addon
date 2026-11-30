@@ -1,0 +1,68 @@
+{
+  "biomes": "#minecraft:is_end",
+  "cluster_size": {
+    "type": "minecraft:uniform",
+    "min_inclusive": 32,
+    "max_inclusive": 40
+  },
+  "density": 0.25,
+  "weight": 40,
+  "dimension_filter": [
+    "minecraft:the_end"
+  ],
+  "discard_chance_on_air_exposure": 0.0,
+  "layer": "gtceu:endstone",
+  "height_range": {
+    "height": {
+      "type": "minecraft:uniform",
+      "min_inclusive": {
+        "absolute": 15
+      },
+      "max_inclusive": {
+        "absolute": 60
+      }
+    }
+  },
+  "generator": {
+    "type": "gtceu:layer",
+    "layer_patterns": [
+      [
+        {
+          "targets": [
+            [
+              {
+                "state": {
+                  "Name": "hbm:ore_tikite"
+                },
+                "target": {
+                  "predicate_type": "minecraft:tag_match",
+                  "tag": "c:end_stone_ore_replaceables"
+                }
+              }
+            ]
+          ],
+          "weight": 4,
+          "min_size": 2,
+          "max_size": 4
+        },
+        {
+          "targets": [
+            "gtceu:cobalt"
+          ],
+          "weight": 1,
+          "min_size": 1,
+          "max_size": 1
+        }
+      ]
+    ]
+  },
+  "indicators": [
+    {
+      "type": "gtceu:surface",
+      "block": "gtceu:cobalt",
+      "density": 0.2,
+      "placement": "above",
+      "radius": 5
+    }
+  ]
+}

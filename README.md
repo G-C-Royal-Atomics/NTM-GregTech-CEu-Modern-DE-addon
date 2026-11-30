@@ -46,6 +46,13 @@ files take these names, e.g. a crucible alloy in a datapack (`data/<pack>/recipe
 NTM's blast furnace makes steel from the ores GT smelts into iron, as much as from iron ore. Add more with the item
 tags `ntmgt:iron_ores` (ore blocks) and `ntmgt:raw_iron_ores` (raw ores).
 
+### Ores in GregTech veins
+
+NTM's ores generate in GT ore veins (11 of them, ids `ntmgt:ntm_*`); NTM's own scattered ores and clusters do not. Override
+a vein with `data/ntmgt/gtceu/ore_vein/<name>.json` in a datapack. Lead, cobalt, asbestos
+and cinnabar come from GT's own veins. NTM's gneiss, strata, caves, depth and bedrock deposits, oil, lignite, limestone
+and the coltan and australium fields stay. `worldgen.ntmOresInGtVeins` in the common config switches it, new chunks only.
+
 ### Arc furnace alloys
 
 The large arc furnace in liquid mode melts the next batch while metal is still in it and pours all the time. A

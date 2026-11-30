@@ -1,0 +1,18 @@
+{
+  "neoforge:conditions": [
+    {
+      "type": "ntmgt:ore_veins"
+    }
+  ],
+  "type": "neoforge:remove_features",
+  "biomes": "#minecraft:is_nether",
+  "features": [
+    "hbm:ore_nether_coal",
+    "hbm:ore_nether_cobalt",
+    "hbm:ore_nether_fire",
+    "hbm:ore_nether_sulfur",
+    "hbm:ore_nether_tungsten",
+    "hbm:ore_nether_uranium"
+  ],
+  "steps": "underground_ores"
+}

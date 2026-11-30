@@ -1,0 +1,30 @@
+{
+  "neoforge:conditions": [
+    {
+      "type": "ntmgt:ore_veins"
+    }
+  ],
+  "type": "neoforge:remove_features",
+  "biomes": "#minecraft:is_overworld",
+  "features": [
+    "hbm:ore_uranium",
+    "hbm:ore_titanium",
+    "hbm:ore_tungsten",
+    "hbm:ore_thorium",
+    "hbm:ore_beryllium",
+    "hbm:ore_lead",
+    "hbm:ore_aluminium",
+    "hbm:ore_cobalt",
+    "hbm:ore_sulfur",
+    "hbm:ore_niter",
+    "hbm:ore_fluorite",
+    "hbm:ore_asbestos",
+    "hbm:ore_cinnabar",
+    "hbm:ore_rare",
+    "hbm:cluster_aluminium",
+    "hbm:cluster_copper",
+    "hbm:cluster_iron",
+    "hbm:cluster_titanium"
+  ],
+  "steps": "underground_ores"
+}

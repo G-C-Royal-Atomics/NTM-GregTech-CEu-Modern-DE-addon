@@ -194,6 +194,7 @@ public final class MoldStand {
         tools();
         toolsMore();
         blastFurnace();
+        OreVeinStand.add(MoldStand::step, MoldStand::check, MoldStand::server);
         arcFurnace();
 
         step("caster: go", () -> goTo(CASTER_FLOOR.offset(0, 1, -4)), 5);

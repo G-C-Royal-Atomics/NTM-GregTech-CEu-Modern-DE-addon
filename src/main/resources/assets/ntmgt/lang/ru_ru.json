@@ -26,5 +26,16 @@
   "gui.ntmgt.arc_alloy.electrodes": "Электроды дают: %s K",
   "gui.ntmgt.arc_alloy.too_cold": "Мало тепла: металлы не сплавляются",
   "gui.ntmgt.arc_alloy.solid": "Сплавы делаются только в жидком режиме",
-  "gui.ntmgt.arc_alloy.bath": "Доля в ванне:"
+  "gui.ntmgt.arc_alloy.bath": "Доля в ванне:",
+  "gtceu.jei.ore_vein.ntm_titanium": "Титановая жила (NTM)",
+  "gtceu.jei.ore_vein.ntm_aluminium": "Алюминиевая жила (NTM)",
+  "gtceu.jei.ore_vein.ntm_sulfur_niter": "Жила серы и селитры (NTM)",
+  "gtceu.jei.ore_vein.ntm_fluorite": "Жила флюорита и бериллия (NTM)",
+  "gtceu.jei.ore_vein.ntm_uranium": "Урано-ториевая жила (NTM)",
+  "gtceu.jei.ore_vein.ntm_tungsten": "Вольфрамовая жила (NTM)",
+  "gtceu.jei.ore_vein.ntm_rare_earth": "Жила редких земель и колтана (NTM)",
+  "gtceu.jei.ore_vein.ntm_nether_uranium": "Урановая жила Незера (NTM)",
+  "gtceu.jei.ore_vein.ntm_nether_tungsten": "Вольфрамо-кобальтовая жила Незера (NTM)",
+  "gtceu.jei.ore_vein.ntm_nether_fire": "Жила фосфора и адского угля (NTM)",
+  "gtceu.jei.ore_vein.ntm_tikite": "Трикситовая жила (NTM)"
 }
