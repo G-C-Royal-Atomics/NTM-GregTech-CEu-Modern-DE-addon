@@ -158,6 +158,18 @@ final class OreVeinStand {
             server.get().overworld().setBlockAndUpdate(at, block("hbm:stone_resource_limestone").defaultBlockState());
             server.get().overworld().setBlockAndUpdate(at.offset(2, 0, 2), block("hbm:ore_tungsten").defaultBlockState());
         }).join(), 5);
+        steps.step("prospector: modes", () -> {
+            for (String tier : List.of("lv", "hv", "luv")) {
+                List<String> on = modes(tier);
+                NtmGtConfig.PROSPECTOR_ORES.set(false);
+                List<String> off = modes(tier);
+                NtmGtConfig.PROSPECTOR_ORES.set(true);
+                List<String> want = new java.util.ArrayList<>(off);
+                want.add(1, "behavior.prospector.mode.ntmgt_strata");
+                check.check(on.equals(want) && !off.contains("behavior.prospector.mode.ntmgt_strata"),
+                        "prospector " + tier + " by shift-clicks: " + on + ", switched off: " + off);
+            }
+        }, 2);
         steps.step("prospector: hold", () -> {
             var stack = new net.minecraft.world.item.ItemStack(
                     BuiltInRegistries.ITEM.get(net.minecraft.resources.ResourceLocation.parse("gtceu:prospector.luv")));
@@ -178,6 +190,23 @@ final class OreVeinStand {
         steps.step("prospector: ores again", () -> mode(check, "ores", "hbm:ore_tungsten", "hbm:stone_resource_limestone"), 2);
         steps.step("prospector: close", () -> Minecraft.getInstance().player.closeContainer(), 10);
         steps.step("prospector: empty hand", () -> hold.accept(net.minecraft.world.item.ItemStack.EMPTY), 5);
+    }
+
+    /** The modes of a prospector in the order of its shift-click, from the first one round to it again. */
+    private static List<String> modes(String tier) {
+        var stack = new net.minecraft.world.item.ItemStack(
+                BuiltInRegistries.ITEM.get(net.minecraft.resources.ResourceLocation.parse("gtceu:prospector." + tier)));
+        var item = (com.gregtechceu.gtceu.api.item.ComponentItem) stack.getItem();
+        var scanner = item.getComponents().stream()
+                .filter(com.gregtechceu.gtceu.common.item.behavior.ProspectorScannerBehavior.class::isInstance)
+                .map(com.gregtechceu.gtceu.common.item.behavior.ProspectorScannerBehavior.class::cast).findFirst().orElseThrow();
+        List<String> names = new java.util.ArrayList<>();
+        for (String name = scanner.getMode(stack).unlocalizedName; !names.contains(name) && names.size() < 9;
+             name = scanner.getMode(stack).unlocalizedName) {
+            names.add(name);
+            scanner.setNextMode(stack);
+        }
+        return names;
     }
 
     private static net.minecraft.world.level.block.Block block(String id) {

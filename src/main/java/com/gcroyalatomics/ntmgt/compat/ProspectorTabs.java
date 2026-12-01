@@ -16,6 +16,7 @@ import net.minecraft.world.InteractionHand;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 
+import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
 
@@ -25,6 +26,15 @@ import java.util.List;
  */
 public final class ProspectorTabs {
     private ProspectorTabs() {}
+
+    /** The modes with the strata mode after the ore mode; the same array if there is no ore mode. */
+    public static ProspectorMode<?>[] withStrata(ProspectorMode<?>[] modes) {
+        List<ProspectorMode<?>> all = new ArrayList<>(Arrays.asList(modes));
+        int ore = all.indexOf(ProspectorMode.ORE);
+        if (ore < 0) return modes;
+        all.add(ore + 1, ProspectorOres.strata());
+        return all.toArray(ProspectorMode[]::new);
+    }
 
     public static ModularPanel<?> add(ModularPanel<?> panel, Player player, ProspectorMode<?>[] modes) {
         List<ProspectorMode<?>> all = Arrays.asList(modes);

@@ -119,7 +119,8 @@ public final class NtmGtConfig {
             .define("worldgen.schistOreBlots", true);
     public static final ModConfigSpec.BooleanValue PROSPECTOR_ORES = C
             .comment("GT's prospectors show NTM's ores in their metals' colours instead of the stone's grey, and those they did",
-                    "not see (block tag ntmgt:prospector_ores).")
+                    "not see (block tag ntmgt:prospector_ores); NTM's strata (ntmgt:prospector_strata) are in a mode of their own.",
+                    "The same on the client and the server.")
             .define("prospector.ntmOres", true);
     public static final ModConfigSpec.BooleanValue SHARED_TOOLS = C
             .comment("GT screwdrivers and wrenches work on NTM's blocks as NTM's own (screwdriver: every block that takes",
